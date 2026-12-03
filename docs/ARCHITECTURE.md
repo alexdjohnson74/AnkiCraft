@@ -48,9 +48,10 @@
 3. `POST /claim` → `debit` → `addPending`. If the player is online, delivery
    runs immediately on the main thread; otherwise `JoinListener` delivers
    `join-delay-ticks` after their next login.
-4. Ores go to the inventory (`addItem`), overflow is dropped at the feet.
-   Pets are spawned 1.5 blocks away, `setTamed(true)` + `setOwner(player)`,
-   and named "<player>'s Pet Wolf".
+4. Items (ores, enchanted gear, books) go to the inventory via `addItem`;
+   overflow is dropped at the feet. Pets are spawned 1.5 blocks away,
+   `setTamed(true)` + `setOwner(player)`, with optional variant, saddle,
+   attributes (max-stat horses) and a custom name.
 
 All state is in `plugins/AnkiMC/data.yml`, saved every minute if dirty and
 on shutdown.

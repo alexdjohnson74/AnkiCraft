@@ -73,6 +73,9 @@ class AnkiMCDialog(QDialog):
         # Claim box
         claim_box = QGroupBox("Claim a reward")
         claim_layout = QVBoxLayout(claim_box)
+        self.category_combo = QComboBox()
+        self.category_combo.currentIndexChanged.connect(self._fill_rewards)
+        claim_layout.addWidget(self.category_combo)
         row = QHBoxLayout()
         self.reward_combo = QComboBox()
         self.reward_combo.currentIndexChanged.connect(self._update_cost)
@@ -163,12 +166,30 @@ class AnkiMCDialog(QDialog):
 
     def _load_catalog(self, rewards: list[dict]):
         self.catalog = rewards
+        current_cat = self.category_combo.currentText()
+        cats: list[str] = []
+        for r in rewards:
+            c = r.get("category", "Items")
+            if c not in cats:
+                cats.append(c)
+        self.category_combo.blockSignals(True)
+        self.category_combo.clear()
+        self.category_combo.addItems(cats)
+        if current_cat in cats:
+            self.category_combo.setCurrentText(current_cat)
+        self.category_combo.blockSignals(False)
+        self._fill_rewards()
+
+    def _fill_rewards(self):
+        cat = self.category_combo.currentText()
         current = self.reward_combo.currentData()
         self.reward_combo.blockSignals(True)
         self.reward_combo.clear()
-        for r in rewards:
-            label = f"{r['display']}  ({r['cost']} pts{' each' if r['type'] == 'ore' else ''})"
-            self.reward_combo.addItem(label, r["id"])
+        for r in self.catalog:
+            if r.get("category", "Items") != cat:
+                continue
+            per = " each" if r["type"] == "item" and int(r.get("max", 1)) > 1 else ""
+            self.reward_combo.addItem(f"{r['display']}  ({r['cost']} pts{per})", r["id"])
         if current is not None:
             idx = self.reward_combo.findData(current)
             if idx >= 0:

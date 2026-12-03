@@ -3,10 +3,14 @@
 Study flashcards in [Anki](https://apps.ankiweb.net), get rewarded in Minecraft.
 
 Every **Good** or **Easy** answer you give in Anki earns points on a specific
-Minecraft server. Spend those points in the add-on on ores of your choice or on
-a pet that spawns next to you, already tamed and bonded to you. Rewards are
-delivered to your inventory the next time you log in (or immediately if you are
-already online).
+Minecraft server. Spend those points in the add-on on ores, enchanted weapons
+and tools, enchanted books, rare items, or pets that spawn next to you already
+tamed and bonded to you (including max-stat "legendary" horses). Rewards are
+delivered the next time you log in, or immediately if you are already online.
+
+The whole catalog and every price is defined by the server owner in one
+config file; see `server_plugin/src/main/resources/config.yml` for the
+defaults.
 
 Inspired by [Ankimon](https://github.com/Unlucky-Life/ankimon).
 

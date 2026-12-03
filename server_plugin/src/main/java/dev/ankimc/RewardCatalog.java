@@ -1,12 +1,17 @@
 package dev.ankimc;
 
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -14,10 +19,23 @@ import java.util.logging.Logger;
 /** Immutable view of the configured rewards. */
 public final class RewardCatalog {
 
-    public enum Type { ORE, PET }
+    public enum Type { ITEM, PET }
 
-    public record Reward(String id, Type type, String display, int cost, int max,
-                         Material material, EntityType entity) {}
+    /**
+     * One purchasable reward.
+     *
+     * ITEM: material x amount, optional display name, lore, enchants, unbreakable.
+     * PET:  entity spawned tamed next to the player, optional name, variant,
+     *       attributes (e.g. MAX_HEALTH), saddle, glowing, baby.
+     */
+    public record Reward(
+            String id, Type type, String category, String display, int cost, int max,
+            // item
+            Material material, String name, List<String> lore,
+            Map<Enchantment, Integer> enchants, boolean unbreakable, boolean glint,
+            // pet
+            EntityType entity, String variant, Map<Attribute, Double> attributes,
+            boolean saddled, boolean glowing, boolean baby) {}
 
     private final Map<String, Reward> rewards;
     public final int pointsGood;
@@ -40,31 +58,66 @@ public final class RewardCatalog {
             for (String id : sec.getKeys(false)) {
                 ConfigurationSection r = sec.getConfigurationSection(id);
                 if (r == null) continue;
-                String typeStr = r.getString("type", "ore").toUpperCase(Locale.ROOT);
-                Type type;
-                try { type = Type.valueOf(typeStr); }
-                catch (IllegalArgumentException e) { log.warning("Reward " + id + ": unknown type " + typeStr); continue; }
-                String display = r.getString("display", id);
-                int cost = Math.max(1, r.getInt("cost", 1));
-                int max = Math.max(1, r.getInt("max", type == Type.PET ? 1 : 64));
-                Material mat = null;
-                EntityType ent = null;
-                if (type == Type.ORE) {
-                    mat = Material.matchMaterial(r.getString("material", ""));
-                    if (mat == null || !mat.isItem()) { log.warning("Reward " + id + ": bad material"); continue; }
-                } else {
-                    try { ent = EntityType.valueOf(r.getString("entity", "").toUpperCase(Locale.ROOT)); }
-                    catch (IllegalArgumentException e) { log.warning("Reward " + id + ": bad entity"); continue; }
-                    max = 1;
+                try {
+                    Reward reward = parse(id, r, log);
+                    if (reward != null) out.put(id.toLowerCase(Locale.ROOT), reward);
+                } catch (Exception e) {
+                    log.warning("Reward " + id + " skipped: " + e.getMessage());
                 }
-                out.put(id.toLowerCase(Locale.ROOT), new Reward(id, type, display, cost, max, mat, ent));
             }
         }
+        log.info("Loaded " + out.size() + " rewards.");
         return new RewardCatalog(out,
                 cfg.getInt("points.good", 1),
                 cfg.getInt("points.easy", 2),
                 cfg.getInt("points.daily-cap", 0),
                 cfg.getInt("points.max-batch-size", 200));
+    }
+
+    private static Reward parse(String id, ConfigurationSection r, Logger log) {
+        String typeStr = r.getString("type", "item").toUpperCase(Locale.ROOT);
+        if (typeStr.equals("ORE")) typeStr = "ITEM"; // backwards compat
+        Type type = Type.valueOf(typeStr);
+        String display = r.getString("display", id);
+        String category = r.getString("category", type == Type.PET ? "Pets" : "Items");
+        int cost = Math.max(1, r.getInt("cost", 1));
+        int max = Math.max(1, r.getInt("max", type == Type.PET ? 1 : 64));
+        String name = r.getString("name");
+        List<String> lore = r.getStringList("lore");
+
+        if (type == Type.ITEM) {
+            Material mat = Material.matchMaterial(r.getString("material", ""));
+            if (mat == null || !mat.isItem()) { log.warning("Reward " + id + ": bad material"); return null; }
+            Map<Enchantment, Integer> ench = new LinkedHashMap<>();
+            ConfigurationSection es = r.getConfigurationSection("enchants");
+            if (es != null) {
+                for (String k : es.getKeys(false)) {
+                    Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(k.toLowerCase(Locale.ROOT)));
+                    if (e == null) { log.warning("Reward " + id + ": unknown enchantment " + k); continue; }
+                    ench.put(e, Math.max(1, es.getInt(k)));
+                }
+            }
+            if (!ench.isEmpty() || mat.getMaxStackSize() == 1) max = Math.min(max, r.getInt("max", 1));
+            return new Reward(id, type, category, display, cost, max,
+                    mat, name, lore, ench, r.getBoolean("unbreakable", false), r.getBoolean("glint", false),
+                    null, null, Map.of(), false, false, false);
+        }
+
+        EntityType ent = EntityType.valueOf(r.getString("entity", "").toUpperCase(Locale.ROOT));
+        Map<Attribute, Double> attrs = new LinkedHashMap<>();
+        ConfigurationSection as = r.getConfigurationSection("attributes");
+        if (as != null) {
+            for (String k : as.getKeys(false)) {
+                String key = k.toLowerCase(Locale.ROOT).replace("generic_", "");
+                Attribute a = Registry.ATTRIBUTE.get(NamespacedKey.minecraft(key));
+                if (a == null) { log.warning("Reward " + id + ": unknown attribute " + k); continue; }
+                attrs.put(a, as.getDouble(k));
+            }
+        }
+        return new Reward(id, type, category, display, cost, 1,
+                null, name, lore, Map.of(), false, false,
+                ent, r.getString("variant"), attrs,
+                r.getBoolean("saddled", false), r.getBoolean("glowing", false), r.getBoolean("baby", false));
     }
 
     public Reward get(String id) { return id == null ? null : rewards.get(id.toLowerCase(Locale.ROOT)); }

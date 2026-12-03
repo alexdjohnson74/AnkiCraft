@@ -182,6 +182,7 @@ public final class HttpApi {
             Map<String, Object> m = new HashMap<>();
             m.put("id", r.id());
             m.put("type", r.type().name().toLowerCase());
+            m.put("category", r.category());
             m.put("display", r.display());
             m.put("cost", r.cost());
             m.put("max", r.max());
