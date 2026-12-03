@@ -1,0 +1,43 @@
+# AnkiMC plugin configuration
+
+api:
+  # TCP port the add-on connects to. Must be opened on your host (Bisect: an
+  # "additional port" on the panel) and forwarded to this server.
+  port: 25580
+  # Shown to players in /ankimc link so they can paste it into Anki.
+  public-url: "http://CHANGE-ME:25580"
+  # Bind address. 0.0.0.0 = all interfaces (needed on shared hosts).
+  bind: "0.0.0.0"
+
+points:
+  good: 1
+  easy: 2
+  # Max points one player can earn per real-world day. 0 = unlimited.
+  daily-cap: 400
+  # Reject review batches claiming more than this many answers at once.
+  # Protects against a modified add-on. ~1 card/3s for the send interval.
+  max-batch-size: 200
+
+delivery:
+  # Where overflow goes when the inventory is full: drop at feet.
+  drop-overflow: true
+  # Ticks to wait after login before delivering (lets the world load).
+  join-delay-ticks: 40
+
+# Reward catalog. id -> definition. Players see "display" in Anki.
+#   type: ore  -> gives `material` x amount. cost is per item.
+#   type: pet  -> spawns `entity` next to the player, tamed & owned by them.
+rewards:
+  coal:        { type: ore, material: COAL,          display: Coal,          cost: 1,  max: 64 }
+  copper:      { type: ore, material: RAW_COPPER,    display: Raw Copper,    cost: 1,  max: 64 }
+  iron:        { type: ore, material: RAW_IRON,      display: Raw Iron,      cost: 3,  max: 64 }
+  gold:        { type: ore, material: RAW_GOLD,      display: Raw Gold,      cost: 5,  max: 64 }
+  redstone:    { type: ore, material: REDSTONE,      display: Redstone,      cost: 2,  max: 64 }
+  lapis:       { type: ore, material: LAPIS_LAZULI,  display: Lapis Lazuli,  cost: 3,  max: 64 }
+  emerald:     { type: ore, material: EMERALD,       display: Emerald,       cost: 12, max: 16 }
+  diamond:     { type: ore, material: DIAMOND,       display: Diamond,       cost: 15, max: 16 }
+  netherite:   { type: ore, material: ANCIENT_DEBRIS, display: Ancient Debris, cost: 60, max: 4 }
+  wolf:        { type: pet, entity: WOLF,            display: Pet Wolf,      cost: 80 }
+  cat:         { type: pet, entity: CAT,             display: Pet Cat,       cost: 80 }
+  parrot:      { type: pet, entity: PARROT,          display: Pet Parrot,    cost: 100 }
+  horse:       { type: pet, entity: HORSE,           display: Tamed Horse,   cost: 150 }

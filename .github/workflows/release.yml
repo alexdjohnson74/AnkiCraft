@@ -1,0 +1,50 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build plugin
+        working-directory: server_plugin
+        run: gradle build --no-daemon
+
+      - name: Check add-on syntax
+        run: python3 -m py_compile anki_addon/ankimc/*.py
+
+      - name: Package add-on
+        run: scripts/package_addon.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnkiMC
+          path: |
+            server_plugin/build/libs/*.jar
+            dist/*.ankiaddon
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            server_plugin/build/libs/*.jar
+            dist/*.ankiaddon
+          generate_release_notes: true

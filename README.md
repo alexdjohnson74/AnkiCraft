@@ -1,0 +1,59 @@
+# AnkiMC
+
+Study flashcards in [Anki](https://apps.ankiweb.net), get rewarded in Minecraft.
+
+Every **Good** or **Easy** answer you give in Anki earns points on a specific
+Minecraft server. Spend those points in the add-on on ores of your choice or on
+a pet that spawns next to you, already tamed and bonded to you. Rewards are
+delivered to your inventory the next time you log in (or immediately if you are
+already online).
+
+Inspired by [Ankimon](https://github.com/Unlucky-Life/ankimon).
+
+The project has two halves:
+
+| Part | Who installs it | Folder |
+| --- | --- | --- |
+| **Anki add-on** (Python) | every player, in their own Anki | `anki_addon/` |
+| **Paper server plugin** (Java) | the server owner, once | `server_plugin/` |
+
+Points only count on the one server whose plugin issued your link code. The
+add-on cannot talk to any other server.
+
+## For players
+
+1. Join the server and run `/ankimc link`. It gives you a one-time **link code**.
+2. Download the latest `ankimc.ankiaddon` from the
+   [Releases](../../releases) page and double-click it (or Anki →
+   Tools → Add-ons → Install from file).
+3. Restart Anki, open **Tools → AnkiMC**, enter your **Minecraft username** and
+   the **link code**, then click **Link**.
+4. Review cards. Open **Tools → AnkiMC** any time to see your balance and
+   claim rewards.
+
+Your Anki account is now tied to your Minecraft username on that server.
+If you ever need to re-link (new computer, lost code), run `/ankimc link` again
+in game. This invalidates the old code.
+
+## For the server owner
+
+See [docs/SERVER_SETUP.md](docs/SERVER_SETUP.md). Short version: drop
+`AnkiMC-x.y.z.jar` into `plugins/`, open one extra TCP port on your host, and
+set `api.port` and `api.public-url` in `plugins/AnkiMC/config.yml`.
+
+## How it works
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Development
+
+* Add-on: `scripts/install_addon_dev.sh` symlinks `anki_addon/ankimc` into
+  your local Anki add-ons folder for live development.
+* Plugin: `cd server_plugin && gradle build` (needs JDK 21). The jar lands in
+  `server_plugin/build/libs/`.
+* Release: push a tag like `v0.1.0`. GitHub Actions builds the plugin jar and
+  packages the add-on, then attaches both to a GitHub Release.
+
+## License
+
+MIT

@@ -1,0 +1,20 @@
+# Python / Anki add-on
+__pycache__/
+*.pyc
+anki_addon/ankimc/user_files/*
+!anki_addon/ankimc/user_files/.gitkeep
+anki_addon/ankimc/meta.json
+dist/
+*.ankiaddon
+
+# Java / Gradle
+server_plugin/build/
+server_plugin/.gradle/
+server_plugin/run/
+*.jar
+!server_plugin/gradle/wrapper/gradle-wrapper.jar
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

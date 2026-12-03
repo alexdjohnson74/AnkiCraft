@@ -1,0 +1,17 @@
+name: AnkiMC
+version: '${version}'
+main: dev.ankimc.AnkiMCPlugin
+api-version: '1.21'
+description: Rewards players in-game for Anki flashcard reviews.
+author: Alex Johnson
+commands:
+  ankimc:
+    description: Link your Anki add-on, check balance, admin tools.
+    usage: /ankimc <link|unlink|balance|pending|reload>
+permissions:
+  ankimc.use:
+    description: Link an Anki account and check balance.
+    default: true
+  ankimc.admin:
+    description: Inspect other players' queues, reload config.
+    default: op
