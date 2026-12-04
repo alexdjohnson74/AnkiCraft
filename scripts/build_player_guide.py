@@ -45,7 +45,7 @@ def P(text, style=base):
 def header():
     t = Table(
         [[P("AnkiCraft", title)],
-         [P("Study flashcards in Anki. Earn loot on the server. Setup takes about 2 minutes and you only do it once.", tag)]],
+         [P("Study flashcards in Anki. Earn loot on the server. Setup takes about 2 minutes.", tag)]],
         colWidths=[7.3 * inch],
     )
     t.setStyle(TableStyle([
