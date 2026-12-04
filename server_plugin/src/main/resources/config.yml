@@ -62,6 +62,7 @@ rewards:
   elytra: { type: item, category: "Gear", material: ELYTRA, display: "Elytra", cost: 2000, max: 1 }
   mace: { type: item, category: "Gear", material: MACE, display: "Mace", cost: 1000, max: 1 }
   trident: { type: item, category: "Gear", material: TRIDENT, display: "Trident", cost: 250, max: 1 }
+  totem: { type: item, category: "Gear", material: TOTEM_OF_UNDYING, display: "Totem of Undying", cost: 1000, max: 1 }
 
   # --- Max-level enchanted books, 1000 each -------------------------------------
   book_mending: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Mending", cost: 1000, enchants: { MENDING: max } }
