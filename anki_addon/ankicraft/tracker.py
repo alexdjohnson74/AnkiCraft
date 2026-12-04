@@ -16,7 +16,12 @@ from . import api, state
 
 _state: dict[str, Any] = {}
 _timer: QTimer | None = None
+_debounce: QTimer | None = None
 _send_lock = threading.Lock()
+
+# Seconds of no answering before the batch is sent. Keeps the server from
+# being hit once per card while still feeling instant.
+DEBOUNCE_SECONDS = 15
 
 
 def load() -> None:
@@ -36,6 +41,16 @@ def record_answer(ease: int) -> None:
     else:
         return
     state.save(_state)
+    _schedule_debounced_flush()
+
+
+def _schedule_debounced_flush() -> None:
+    global _debounce
+    if _debounce is None:
+        _debounce = QTimer(mw)
+        _debounce.setSingleShot(True)
+        _debounce.timeout.connect(lambda: flush(blocking=False))
+    _debounce.start(DEBOUNCE_SECONDS * 1000)
 
 
 def unsent() -> tuple[int, int]:
@@ -53,10 +68,12 @@ def start_timer() -> None:
 
 
 def stop_timer() -> None:
-    global _timer
+    global _timer, _debounce
     if _timer is not None:
         _timer.stop()
         _timer = None
+    if _debounce is not None:
+        _debounce.stop()
 
 
 def flush(blocking: bool = False, on_done=None) -> None:

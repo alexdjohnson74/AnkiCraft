@@ -43,38 +43,14 @@ def setup_menu(mw) -> None:
     # Sit next to Tools, before Help, like other big add-ons do.
     mw.form.menubar.insertMenu(mw.form.menuHelp.menuAction(), menu)
 
-    shop = menu.addAction("Shop: spend points on in-game items...")
+    shop = menu.addAction("Shop")
     shop.triggered.connect(lambda: open_shop(mw))
-    sync = menu.addAction("Send reviews now")
-    sync.triggered.connect(lambda: _sync_now(mw))
     menu.addSeparator()
     link = menu.addAction("Link Minecraft account...")
     link.triggered.connect(lambda: LinkDialog(mw).exec())
     menu.addSeparator()
     guide = menu.addAction("Setup guide (PDF)")
     guide.triggered.connect(lambda: webbrowser.open(GUIDE_URL))
-
-
-def _sync_now(mw) -> None:
-    g, e = tracker.unsent()
-    if g == 0 and e == 0:
-        tooltip("AnkiCraft: nothing to send")
-        return
-
-    def done(resp):
-        if resp:
-            tooltip(f"AnkiCraft: sent {g} Good, {e} Easy. Balance {resp.get('balance', '?')} points")
-        else:
-            tooltip("AnkiCraft: server unreachable, will retry")
-
-    tracker.flush(blocking=False, on_done=lambda fut: done(_safe(fut)))
-
-
-def _safe(fut):
-    try:
-        return fut.result() if hasattr(fut, "result") else fut
-    except Exception:
-        return None
 
 
 def open_shop(mw) -> None:
@@ -198,11 +174,9 @@ class ShopDialog(QDialog):
         self.balance_label.setFont(f)
         top.addWidget(self.balance_label)
         top.addStretch()
-        self.unsent_label = QLabel("")
-        top.addWidget(self.unsent_label)
-        sync_btn = QPushButton("Send reviews & refresh")
-        sync_btn.clicked.connect(self.refresh)
-        top.addWidget(sync_btn)
+        refresh_btn = QPushButton("Refresh")
+        refresh_btn.clicked.connect(self.refresh)
+        top.addWidget(refresh_btn)
         root.addLayout(top)
 
         self.pending_label = QLabel("")
@@ -255,9 +229,6 @@ class ShopDialog(QDialog):
 
     # ---- data ------------------------------------------------------------------
     def refresh(self):
-        g, e = tracker.unsent()
-        self.unsent_label.setText(f"Unsent: {g} Good, {e} Easy")
-
         def after_flush(_):
             def work():
                 return api.status(), api.catalog()
@@ -274,8 +245,6 @@ class ShopDialog(QDialog):
                 tracker.remember_status(status)
                 self.balance = int(status.get("balance", 0))
                 self.balance_label.setText(f"Balance: {self.balance} points")
-                g2, e2 = tracker.unsent()
-                self.unsent_label.setText(f"Unsent: {g2} Good, {e2} Easy")
                 pending = status.get("pending", [])
                 if pending:
                     items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
