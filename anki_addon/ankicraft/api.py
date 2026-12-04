@@ -28,7 +28,7 @@ def _request(method: str, path: str, body: dict | None = None, query: dict | Non
     cfg = _config()
     base = (cfg.get("server_url") or "").rstrip("/")
     if not base:
-        raise ApiError("No server configured. Open Tools → AnkiCraft and link your account.")
+        raise ApiError("No server configured. Use AnkiCraft → Link Minecraft account.")
     url = base + path
     if query:
         url += "?" + urllib.parse.urlencode(query)
@@ -58,7 +58,7 @@ def _auth() -> dict[str, str]:
     user = (cfg.get("mc_username") or "").strip()
     token = (cfg.get("link_token") or "").strip()
     if not user or not token:
-        raise ApiError("Account not linked. Open Tools → AnkiCraft and enter your link code.")
+        raise ApiError("Account not linked. Use AnkiCraft → Link Minecraft account.")
     return {"username": user, "token": token}
 
 

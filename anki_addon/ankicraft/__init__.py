@@ -7,10 +7,9 @@ claiming rewards.
 from __future__ import annotations
 
 from aqt import gui_hooks, mw
-from aqt.qt import QAction
 
 from . import tracker
-from .gui import open_dialog
+from .gui import setup_menu
 
 ADDON_NAME = "AnkiCraft"
 
@@ -21,9 +20,7 @@ def _on_answer(reviewer, card, ease: int) -> None:
 
 
 def _add_menu() -> None:
-    action = QAction(f"{ADDON_NAME}...", mw)
-    action.triggered.connect(lambda: open_dialog(mw))
-    mw.form.menuTools.addAction(action)
+    setup_menu(mw)
 
 
 def _on_profile_open() -> None:

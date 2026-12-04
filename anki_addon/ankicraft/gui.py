@@ -1,17 +1,26 @@
-"""Tools → AnkiCraft dialog: link account, see balance, claim rewards."""
+"""AnkiCraft menu in Anki's menu bar, the Shop window, and the Link dialog."""
 from __future__ import annotations
 
+import webbrowser
+
 from aqt.qt import (
-    QComboBox,
+    QAbstractItemView,
     QDialog,
     QFormLayout,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
+    QMessageBox,
     QPushButton,
     QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
+    QWidget,
     Qt,
 )
 from aqt.utils import showInfo, showWarning, tooltip
@@ -19,122 +28,235 @@ from aqt.utils import showInfo, showWarning, tooltip
 from . import api, tracker
 
 PKG = __name__.split(".")[0]
+GUIDE_URL = "https://github.com/alexdjohnson74/AnkiCraft/blob/main/docs/AnkiCraft-Player-Guide.pdf"
+RELEASES_URL = "https://github.com/alexdjohnson74/AnkiCraft/releases"
+
+_shop: "ShopDialog | None" = None
 
 
-class AnkiCraftDialog(QDialog):
+# ---------------------------------------------------------------------------
+# Menu bar
+# ---------------------------------------------------------------------------
+
+def setup_menu(mw) -> None:
+    menu = QMenu("AnkiCraft", mw)
+    # Sit next to Tools, before Help, like other big add-ons do.
+    mw.form.menubar.insertMenu(mw.form.menuHelp.menuAction(), menu)
+
+    shop = menu.addAction("Shop: spend points on in-game items...")
+    shop.triggered.connect(lambda: open_shop(mw))
+    sync = menu.addAction("Send reviews now")
+    sync.triggered.connect(lambda: _sync_now(mw))
+    menu.addSeparator()
+    link = menu.addAction("Link Minecraft account...")
+    link.triggered.connect(lambda: LinkDialog(mw).exec())
+    menu.addSeparator()
+    guide = menu.addAction("Setup guide (PDF)")
+    guide.triggered.connect(lambda: webbrowser.open(GUIDE_URL))
+
+
+def _sync_now(mw) -> None:
+    g, e = tracker.unsent()
+    if g == 0 and e == 0:
+        tooltip("AnkiCraft: nothing to send")
+        return
+
+    def done(resp):
+        if resp:
+            tooltip(f"AnkiCraft: sent {g} Good, {e} Easy. Balance {resp.get('balance', '?')} points")
+        else:
+            tooltip("AnkiCraft: server unreachable, will retry")
+
+    tracker.flush(blocking=False, on_done=lambda fut: done(_safe(fut)))
+
+
+def _safe(fut):
+    try:
+        return fut.result() if hasattr(fut, "result") else fut
+    except Exception:
+        return None
+
+
+def open_shop(mw) -> None:
+    global _shop
+    cfg = mw.addonManager.getConfig(PKG) or {}
+    if not cfg.get("link_token"):
+        if LinkDialog(mw).exec() != QDialog.DialogCode.Accepted:
+            return
+    if _shop is None:
+        _shop = ShopDialog(mw)
+    _shop.show()
+    _shop.raise_()
+    _shop.activateWindow()
+    _shop.refresh()
+
+
+# ---------------------------------------------------------------------------
+# Link dialog
+# ---------------------------------------------------------------------------
+
+class LinkDialog(QDialog):
     def __init__(self, mw):
         super().__init__(mw)
         self.mw = mw
-        self.setWindowTitle("AnkiCraft")
-        self.setMinimumWidth(420)
         self.cfg = mw.addonManager.getConfig(PKG) or {}
-        self.catalog: list[dict] = []
-        self._build()
-        self._refresh()
+        self.setWindowTitle("AnkiCraft: link your Minecraft account")
+        self.setMinimumWidth(460)
 
-    # ---- layout ----------------------------------------------------------
-    def _build(self):
         root = QVBoxLayout(self)
+        intro = QLabel(
+            "In Minecraft, on the server, type <b>/ankicraft link</b>. "
+            "Then enter what it gives you here. You only do this once."
+        )
+        intro.setWordWrap(True)
+        root.addWidget(intro)
 
-        # Link box
-        link_box = QGroupBox("Server link")
-        form = QFormLayout(link_box)
+        form = QFormLayout()
         self.url_edit = QLineEdit(self.cfg.get("server_url", ""))
-        self.url_edit.setPlaceholderText("http://play.example.com:25580")
+        self.url_edit.setPlaceholderText("http://165.217.128.175:9198")
         self.user_edit = QLineEdit(self.cfg.get("mc_username", ""))
-        self.user_edit.setPlaceholderText("Your Minecraft username")
+        self.user_edit.setPlaceholderText("Exactly as it appears in game")
         self.code_edit = QLineEdit()
-        self.code_edit.setPlaceholderText("Code from /ankicraft link in game")
+        self.code_edit.setPlaceholderText("8-letter code from /ankicraft link")
         form.addRow("Server URL", self.url_edit)
         form.addRow("Minecraft username", self.user_edit)
         form.addRow("Link code", self.code_edit)
-        link_btn = QPushButton("Link")
-        link_btn.clicked.connect(self._link)
-        form.addRow("", link_btn)
-        self.link_status = QLabel("")
-        form.addRow("", self.link_status)
-        root.addWidget(link_box)
+        root.addLayout(form)
 
-        # Balance box
-        bal_box = QGroupBox("Balance")
-        bal_layout = QVBoxLayout(bal_box)
-        self.balance_label = QLabel("Balance: –")
-        self.unsent_label = QLabel("")
-        self.pending_label = QLabel("")
-        self.pending_label.setWordWrap(True)
-        bal_layout.addWidget(self.balance_label)
-        bal_layout.addWidget(self.unsent_label)
-        bal_layout.addWidget(self.pending_label)
-        refresh_btn = QPushButton("Send reviews & refresh")
-        refresh_btn.clicked.connect(self._refresh)
-        bal_layout.addWidget(refresh_btn)
-        root.addWidget(bal_box)
+        self.status = QLabel("Linked ✔" if self.cfg.get("link_token") else "Not linked yet")
+        root.addWidget(self.status)
 
-        # Claim box
-        claim_box = QGroupBox("Claim a reward")
-        claim_layout = QVBoxLayout(claim_box)
-        self.category_combo = QComboBox()
-        self.category_combo.currentIndexChanged.connect(self._fill_rewards)
-        claim_layout.addWidget(self.category_combo)
-        row = QHBoxLayout()
-        self.reward_combo = QComboBox()
-        self.reward_combo.currentIndexChanged.connect(self._update_cost)
-        self.amount_spin = QSpinBox()
-        self.amount_spin.setRange(1, 64)
-        self.amount_spin.valueChanged.connect(self._update_cost)
-        row.addWidget(self.reward_combo, 3)
-        row.addWidget(self.amount_spin, 1)
-        claim_layout.addLayout(row)
-        self.cost_label = QLabel("")
-        claim_layout.addWidget(self.cost_label)
-        claim_btn = QPushButton("Claim – delivered on next login")
-        claim_btn.clicked.connect(self._claim)
-        claim_layout.addWidget(claim_btn)
-        root.addWidget(claim_box)
-
-        note = QLabel("Good = 1 point, Easy = 2 points. Again/Hard earn nothing.")
-        note.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        root.addWidget(note)
-
-    # ---- actions ----------------------------------------------------------
-    def _save_cfg(self):
-        self.cfg["server_url"] = self.url_edit.text().strip()
-        self.cfg["mc_username"] = self.user_edit.text().strip()
-        self.mw.addonManager.writeConfig(PKG, self.cfg)
+        btns = QHBoxLayout()
+        btns.addStretch()
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        self.link_btn = QPushButton("Link")
+        self.link_btn.setDefault(True)
+        self.link_btn.clicked.connect(self._link)
+        btns.addWidget(cancel)
+        btns.addWidget(self.link_btn)
+        root.addLayout(btns)
 
     def _link(self):
-        self._save_cfg()
+        url = self.url_edit.text().strip().rstrip("/")
+        user = self.user_edit.text().strip()
         code = self.code_edit.text().strip()
-        if not (self.cfg["server_url"] and self.cfg["mc_username"] and code):
-            showWarning("Fill in server URL, username and link code first.")
+        if not (url and user and code):
+            showWarning("Fill in all three fields first.")
             return
+        if not url.startswith("http"):
+            url = "http://" + url
+        self.cfg["server_url"] = url
+        self.cfg["mc_username"] = user
+        self.mw.addonManager.writeConfig(PKG, self.cfg)
+        self.link_btn.setEnabled(False)
+        self.status.setText("Linking...")
 
         def work():
-            return api.link(self.cfg["mc_username"], code)
+            return api.link(user, code)
 
         def done(fut):
+            self.link_btn.setEnabled(True)
             try:
                 resp = fut.result()
             except api.ApiError as e:
+                self.status.setText("Not linked yet")
                 showWarning(f"Link failed: {e}")
                 return
             self.cfg["link_token"] = resp["token"]
             self.mw.addonManager.writeConfig(PKG, self.cfg)
-            self.code_edit.clear()
-            self.link_status.setText("Linked ✔")
             tooltip("AnkiCraft: account linked")
-            self._refresh()
+            self.accept()
 
         self.mw.taskman.run_in_background(work, done)
 
-    def _refresh(self):
+
+# ---------------------------------------------------------------------------
+# Shop
+# ---------------------------------------------------------------------------
+
+class ShopDialog(QDialog):
+    def __init__(self, mw):
+        super().__init__(mw)
+        self.mw = mw
+        self.catalog: list[dict] = []
+        self.balance = 0
+        self.setWindowTitle("AnkiCraft Shop")
+        self.setMinimumSize(760, 520)
+        self.setWindowFlag(Qt.WindowType.Window, True)
+        self._build()
+
+    # ---- layout --------------------------------------------------------------
+    def _build(self):
+        root = QVBoxLayout(self)
+
+        top = QHBoxLayout()
+        self.balance_label = QLabel("Balance: ...")
+        f = self.balance_label.font()
+        f.setPointSize(f.pointSize() + 5)
+        f.setBold(True)
+        self.balance_label.setFont(f)
+        top.addWidget(self.balance_label)
+        top.addStretch()
+        self.unsent_label = QLabel("")
+        top.addWidget(self.unsent_label)
+        sync_btn = QPushButton("Send reviews & refresh")
+        sync_btn.clicked.connect(self.refresh)
+        top.addWidget(sync_btn)
+        root.addLayout(top)
+
+        self.pending_label = QLabel("")
+        self.pending_label.setWordWrap(True)
+        root.addWidget(self.pending_label)
+
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        root.addWidget(line)
+
+        middle = QHBoxLayout()
+        self.categories = QListWidget()
+        self.categories.setMaximumWidth(190)
+        self.categories.currentRowChanged.connect(self._fill_items)
+        middle.addWidget(self.categories)
+
+        self.items = QTableWidget(0, 2)
+        self.items.setHorizontalHeaderLabels(["Item", "Points"])
+        self.items.horizontalHeader().setStretchLastSection(False)
+        self.items.setColumnWidth(1, 110)
+        self.items.horizontalHeader().setSectionResizeMode(0, self.items.horizontalHeader().ResizeMode.Stretch)
+        self.items.verticalHeader().setVisible(False)
+        self.items.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.items.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.items.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.items.itemSelectionChanged.connect(self._update_total)
+        self.items.itemDoubleClicked.connect(lambda _i: self._buy())
+        middle.addWidget(self.items, 1)
+        root.addLayout(middle, 1)
+
+        bottom = QHBoxLayout()
+        self.selected_label = QLabel("Select an item")
+        bottom.addWidget(self.selected_label, 1)
+        bottom.addWidget(QLabel("Qty"))
+        self.qty = QSpinBox()
+        self.qty.setRange(1, 64)
+        self.qty.valueChanged.connect(self._update_total)
+        bottom.addWidget(self.qty)
+        self.total_label = QLabel("")
+        bottom.addWidget(self.total_label)
+        self.buy_btn = QPushButton("Buy: delivered on next login")
+        self.buy_btn.setEnabled(False)
+        self.buy_btn.clicked.connect(self._buy)
+        bottom.addWidget(self.buy_btn)
+        root.addLayout(bottom)
+
+        hint = QLabel("Good = 1 point, Easy = 2 points. Double-click an item to buy it.")
+        hint.setStyleSheet("color: gray")
+        root.addWidget(hint)
+
+    # ---- data ------------------------------------------------------------------
+    def refresh(self):
         g, e = tracker.unsent()
-        self.unsent_label.setText(f"Unsent this session: {g} Good, {e} Easy")
-        self.link_status.setText("Linked ✔" if self.cfg.get("link_token") else "Not linked")
-        if not self.cfg.get("link_token"):
-            cached = tracker.cached()
-            self.balance_label.setText(f"Balance (cached): {cached.get('last_balance', 0)}")
-            return
+        self.unsent_label.setText(f"Unsent: {g} Good, {e} Easy")
 
         def after_flush(_):
             def work():
@@ -143,13 +265,15 @@ class AnkiCraftDialog(QDialog):
             def done(fut):
                 try:
                     status, cat = fut.result()
-                except api.ApiError as e:
+                except api.ApiError as err:
                     cached = tracker.cached()
-                    self.balance_label.setText(f"Balance (cached): {cached.get('last_balance', 0)}")
-                    self.pending_label.setText(f"Offline: {e}")
+                    self.balance = int(cached.get("last_balance", 0))
+                    self.balance_label.setText(f"Balance: {self.balance} points (offline)")
+                    self.pending_label.setText(f"Could not reach the server: {err}")
                     return
                 tracker.remember_status(status)
-                self.balance_label.setText(f"Balance: {status.get('balance', 0)} points")
+                self.balance = int(status.get("balance", 0))
+                self.balance_label.setText(f"Balance: {self.balance} points")
                 g2, e2 = tracker.unsent()
                 self.unsent_label.setText(f"Unsent: {g2} Good, {e2} Easy")
                 pending = status.get("pending", [])
@@ -159,6 +283,7 @@ class AnkiCraftDialog(QDialog):
                 else:
                     self.pending_label.setText("Nothing waiting for delivery.")
                 self._load_catalog(cat.get("rewards", []))
+                self._update_total()
 
             self.mw.taskman.run_in_background(work, done)
 
@@ -166,64 +291,93 @@ class AnkiCraftDialog(QDialog):
 
     def _load_catalog(self, rewards: list[dict]):
         self.catalog = rewards
-        current_cat = self.category_combo.currentText()
+        current = self.categories.currentItem().text() if self.categories.currentItem() else None
         cats: list[str] = []
         for r in rewards:
             c = r.get("category", "Items")
             if c not in cats:
                 cats.append(c)
-        self.category_combo.blockSignals(True)
-        self.category_combo.clear()
-        self.category_combo.addItems(cats)
-        if current_cat in cats:
-            self.category_combo.setCurrentText(current_cat)
-        self.category_combo.blockSignals(False)
-        self._fill_rewards()
+        self.categories.blockSignals(True)
+        self.categories.clear()
+        for c in cats:
+            self.categories.addItem(QListWidgetItem(c))
+        self.categories.blockSignals(False)
+        idx = cats.index(current) if current in cats else 0
+        if cats:
+            self.categories.setCurrentRow(idx)
+            self._fill_items(idx)
 
-    def _fill_rewards(self):
-        cat = self.category_combo.currentText()
-        current = self.reward_combo.currentData()
-        self.reward_combo.blockSignals(True)
-        self.reward_combo.clear()
+    def _fill_items(self, _row: int):
+        cat_item = self.categories.currentItem()
+        cat = cat_item.text() if cat_item else None
+        self.items.setRowCount(0)
         for r in self.catalog:
             if r.get("category", "Items") != cat:
                 continue
+            row = self.items.rowCount()
+            self.items.insertRow(row)
+            name = QTableWidgetItem(r["display"])
+            name.setData(Qt.ItemDataRole.UserRole, r["id"])
             bundle = int(r.get("amount", 1))
             if bundle > 1:
-                per = f" per set of {bundle}"
+                price_txt = f"{r['cost']:,} / set of {bundle}"
             elif r["type"] == "item" and int(r.get("max", 1)) > 1:
-                per = " each"
+                price_txt = f"{r['cost']:,} each"
             else:
-                per = ""
-            self.reward_combo.addItem(f"{r['display']}  ({r['cost']} pts{per})", r["id"])
-        if current is not None:
-            idx = self.reward_combo.findData(current)
-            if idx >= 0:
-                self.reward_combo.setCurrentIndex(idx)
-        self.reward_combo.blockSignals(False)
-        self._update_cost()
+                price_txt = f"{r['cost']:,}"
+            price = QTableWidgetItem(price_txt)
+            price.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            if r["cost"] > self.balance:
+                name.setForeground(Qt.GlobalColor.gray)
+                price.setForeground(Qt.GlobalColor.gray)
+            self.items.setItem(row, 0, name)
+            self.items.setItem(row, 1, price)
+        self._update_total()
 
     def _selected(self) -> dict | None:
-        rid = self.reward_combo.currentData()
+        rows = self.items.selectionModel().selectedRows() if self.items.selectionModel() else []
+        if not rows:
+            return None
+        rid = self.items.item(rows[0].row(), 0).data(Qt.ItemDataRole.UserRole)
         return next((r for r in self.catalog if r["id"] == rid), None)
 
-    def _update_cost(self):
+    def _update_total(self):
         r = self._selected()
         if not r:
-            self.cost_label.setText("")
+            self.selected_label.setText("Select an item")
+            self.total_label.setText("")
+            self.buy_btn.setEnabled(False)
+            self.qty.setEnabled(False)
             return
-        if r["type"] == "pet":
-            self.amount_spin.setRange(1, 1)
-        else:
-            self.amount_spin.setRange(1, int(r.get("max", 64)))
-        total = r["cost"] * self.amount_spin.value()
-        self.cost_label.setText(f"Cost: {total} points")
+        max_units = 1 if r["type"] == "pet" else int(r.get("max", 1))
+        self.qty.setEnabled(max_units > 1)
+        self.qty.blockSignals(True)
+        self.qty.setRange(1, max_units)
+        self.qty.blockSignals(False)
+        total = r["cost"] * self.qty.value()
+        self.selected_label.setText(r["display"])
+        self.total_label.setText(f"Total: {total:,} pts")
+        affordable = total <= self.balance
+        self.buy_btn.setEnabled(affordable)
+        self.buy_btn.setText("Buy: delivered on next login" if affordable else f"Need {total - self.balance:,} more points")
 
-    def _claim(self):
+    def _buy(self):
         r = self._selected()
         if not r:
             return
-        amount = self.amount_spin.value()
+        amount = self.qty.value()
+        total = r["cost"] * amount
+        if total > self.balance:
+            return
+        label = f"{amount}× {r['display']}" if amount > 1 else r["display"]
+        ok = QMessageBox.question(
+            self, "Confirm purchase",
+            f"Buy {label} for {total:,} points?\n\nIt will be delivered the next time you log in "
+            f"(or right away if you're online).",
+        )
+        if ok != QMessageBox.StandardButton.Yes:
+            return
+        self.buy_btn.setEnabled(False)
 
         def work():
             return api.claim(r["id"], amount)
@@ -232,19 +386,22 @@ class AnkiCraftDialog(QDialog):
             try:
                 resp = fut.result()
             except api.ApiError as e:
-                showWarning(f"Claim failed: {e}")
+                showWarning(f"Purchase failed: {e}")
+                self._update_total()
                 return
             tracker.remember_status(resp)
-            showInfo(
-                f"Queued {amount}× {r['display']}.\n"
-                f"It will appear the next time you log in.\n"
-                f"Remaining balance: {resp.get('balance', '?')} points."
-            )
-            self._refresh()
+            self.balance = int(resp.get("balance", self.balance))
+            self.balance_label.setText(f"Balance: {self.balance} points")
+            pending = resp.get("pending", [])
+            if pending:
+                items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
+                self.pending_label.setText(f"Waiting for your next login: {items}")
+            tooltip(f"AnkiCraft: bought {label}", period=3000)
+            self._fill_items(self.categories.currentRow())
 
         self.mw.taskman.run_in_background(work, done)
 
 
+# Backwards-compatible name used by __init__.py in earlier versions.
 def open_dialog(mw):
-    dlg = AnkiCraftDialog(mw)
-    dlg.exec()
+    open_shop(mw)

@@ -103,7 +103,7 @@ def build():
     ]))
     s.append(Spacer(1, 7))
     s.append(step(3, "IN ANKI", "Link your account", [
-        bullet("Open <b>Tools &gt; AnkiCraft</b>."),
+        bullet("Click the new <b>AnkiCraft</b> menu at the top of Anki, then <b>Link Minecraft account</b>."),
         bullet(f"<b>Server URL:</b> <font name='Courier-Bold'>{SERVER_URL}</font>"),
         bullet("<b>Minecraft username:</b> exactly as it appears in game. &nbsp;&nbsp;<b>Link code:</b> the code from step 1."),
         bullet("Click <b>Link</b>. You're done. From now on your reviews earn points automatically."),
@@ -115,14 +115,14 @@ def build():
         P("How it works", h), Spacer(1, 4),
         bullet("<b>Good = 1 point. Easy = 2 points.</b> Again and Hard earn nothing. Max 400 points a day."),
         bullet("Points are sent every couple of minutes while Anki is open. Offline? They're kept and sent later."),
-        bullet("Open <b>Tools &gt; AnkiCraft</b> to see your balance, pick a reward and click <b>Claim</b>."),
+        bullet("<b>AnkiCraft menu &gt; Shop</b> shows your balance. Pick a category, pick an item, click <b>Buy</b>."),
         bullet("Rewards appear in your inventory <b>the next time you log in</b> (instantly if you're online)."),
         bullet("Pets spawn beside you, already tamed and yours. A nautilus waits until you stand in water."),
         Spacer(1, 8),
         P("If something's off", h), Spacer(1, 4),
         bullet("<i>Not linked / bad token:</i> run <font name='Courier-Bold'>/ankicraft link</font> again and enter the new code."),
         bullet("<i>Could not reach server:</i> check the URL is exactly as above and the server is online."),
-        bullet("<i>Balance looks stale:</i> click <b>Send reviews &amp; refresh</b> in the AnkiCraft window."),
+        bullet("<i>Balance looks stale:</i> click <b>Send reviews &amp; refresh</b> in the Shop."),
         bullet("<i>New computer:</i> install the add-on again and repeat steps 1 and 3."),
     ]
     prices = [

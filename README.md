@@ -32,10 +32,11 @@ Print-friendly one-page version: [docs/AnkiCraft-Player-Guide.pdf](docs/AnkiCraf
 2. Download the latest `ankicraft.ankiaddon` from the
    [Releases](../../releases) page and double-click it (or Anki →
    Tools → Add-ons → Install from file).
-3. Restart Anki, open **Tools → AnkiCraft**, enter your **Minecraft username** and
-   the **link code**, then click **Link**.
-4. Review cards. Open **Tools → AnkiCraft** any time to see your balance and
-   claim rewards.
+3. Restart Anki. A new **AnkiCraft** menu appears in the menu bar. Choose
+   **Link Minecraft account**, enter your **Minecraft username** and the
+   **link code**, then click **Link**.
+4. Review cards. Open **AnkiCraft → Shop** any time to see your balance,
+   browse items by category, and buy with your points.
 
 Your Anki account is now tied to your Minecraft username on that server.
 If you ever need to re-link (new computer, lost code), run `/ankicraft link` again

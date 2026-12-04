@@ -1,6 +1,6 @@
 # AnkiCraft configuration
 
-Most settings are edited through **Tools → AnkiCraft**; you rarely need this page.
+Most settings are edited through the **AnkiCraft** menu; you rarely need this page.
 
 * `server_url` – base URL of the AnkiCraft API on your Minecraft server, for
   example `http://play.example.com:25580`. The server owner gives you this.

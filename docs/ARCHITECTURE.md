@@ -38,7 +38,7 @@
 2. A `QTimer` (default 120 s) and profile-close both call `tracker.flush()`,
    which POSTs `/api/v1/reviews` in a background thread. On failure the counts
    stay local and the same batch id is reused next time.
-3. The dialog (Tools → AnkiCraft) calls `/status` and `/catalog`, then `/claim`.
+3. The Shop window (AnkiCraft menu) calls `/status` and `/catalog`, then `/claim`.
 
 ## Plugin flow
 
