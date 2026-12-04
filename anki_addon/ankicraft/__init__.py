@@ -1,4 +1,4 @@
-"""AnkiMC – earn Minecraft rewards for Anki reviews.
+"""AnkiCraft – earn Minecraft rewards for Anki reviews.
 
 Entry point. Keeps Anki-side work minimal: count Good/Easy answers, batch them,
 send them to the one linked server, and expose a small dialog for linking and
@@ -12,7 +12,7 @@ from aqt.qt import QAction
 from . import tracker
 from .gui import open_dialog
 
-ADDON_NAME = "AnkiMC"
+ADDON_NAME = "AnkiCraft"
 
 
 def _on_answer(reviewer, card, ease: int) -> None:

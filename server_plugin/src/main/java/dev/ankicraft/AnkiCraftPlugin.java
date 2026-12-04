@@ -1,8 +1,8 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
-public final class AnkiMCPlugin extends JavaPlugin {
+public final class AnkiCraftPlugin extends JavaPlugin {
 
     private DataStore store;
     private RewardCatalog catalog;
@@ -16,9 +16,10 @@ public final class AnkiMCPlugin extends JavaPlugin {
         store.load();
         catalog = RewardCatalog.fromConfig(getConfig(), getLogger());
         delivery = new Delivery(this, store, catalog);
+        delivery.startPeriodicCheck();
 
         getServer().getPluginManager().registerEvents(new JoinListener(this, delivery), this);
-        var cmd = getCommand("ankimc");
+        var cmd = getCommand("ankicraft");
         if (cmd != null) {
             var handler = new AnkiCommand(this, store, catalog);
             cmd.setExecutor(handler);
@@ -30,7 +31,7 @@ public final class AnkiMCPlugin extends JavaPlugin {
 
         // Periodic save so a crash loses at most a minute of balance changes.
         getServer().getScheduler().runTaskTimerAsynchronously(this, store::saveIfDirty, 20L * 60, 20L * 60);
-        getLogger().info("AnkiMC enabled. API on port " + getConfig().getInt("api.port"));
+        getLogger().info("AnkiCraft enabled. API on port " + getConfig().getInt("api.port"));
     }
 
     @Override

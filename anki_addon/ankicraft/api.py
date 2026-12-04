@@ -1,4 +1,4 @@
-"""HTTP client for the AnkiMC server plugin. Standard library only.
+"""HTTP client for the AnkiCraft server plugin. Standard library only.
 
 Anki ships its own Python; we avoid third-party deps so the add-on is a plain
 zip anyone can install.
@@ -28,14 +28,14 @@ def _request(method: str, path: str, body: dict | None = None, query: dict | Non
     cfg = _config()
     base = (cfg.get("server_url") or "").rstrip("/")
     if not base:
-        raise ApiError("No server configured. Open Tools → AnkiMC and link your account.")
+        raise ApiError("No server configured. Open Tools → AnkiCraft and link your account.")
     url = base + path
     if query:
         url += "?" + urllib.parse.urlencode(query)
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Content-Type", "application/json")
-    req.add_header("User-Agent", "AnkiMC-addon")
+    req.add_header("User-Agent", "AnkiCraft-addon")
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             payload = json.loads(resp.read().decode("utf-8") or "{}")
@@ -58,7 +58,7 @@ def _auth() -> dict[str, str]:
     user = (cfg.get("mc_username") or "").strip()
     token = (cfg.get("link_token") or "").strip()
     if not user or not token:
-        raise ApiError("Account not linked. Open Tools → AnkiMC and enter your link code.")
+        raise ApiError("Account not linked. Open Tools → AnkiCraft and enter your link code.")
     return {"username": user, "token": token}
 
 

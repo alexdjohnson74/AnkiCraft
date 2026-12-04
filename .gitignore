@@ -1,9 +1,9 @@
 # Python / Anki add-on
 __pycache__/
 *.pyc
-anki_addon/ankimc/user_files/*
-!anki_addon/ankimc/user_files/.gitkeep
-anki_addon/ankimc/meta.json
+anki_addon/ankicraft/user_files/*
+!anki_addon/ankicraft/user_files/.gitkeep
+anki_addon/ankicraft/meta.json
 dist/
 *.ankiaddon
 

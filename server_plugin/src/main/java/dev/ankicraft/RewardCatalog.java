@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -30,6 +30,8 @@ public final class RewardCatalog {
      */
     public record Reward(
             String id, Type type, String category, String display, int cost, int max,
+            // items handed over per purchase (e.g. 4 trim templates = one "set")
+            int amount, boolean needsWater,
             // item
             Material material, String name, List<String> lore,
             Map<Enchantment, Integer> enchants, boolean unbreakable, boolean glint,
@@ -94,11 +96,14 @@ public final class RewardCatalog {
                 for (String k : es.getKeys(false)) {
                     Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(k.toLowerCase(Locale.ROOT)));
                     if (e == null) { log.warning("Reward " + id + ": unknown enchantment " + k); continue; }
-                    ench.put(e, Math.max(1, es.getInt(k)));
+                    String lvl = String.valueOf(es.get(k)).trim().toLowerCase(Locale.ROOT);
+                    int level = lvl.equals("max") ? e.getMaxLevel() : Math.max(1, es.getInt(k, 1));
+                    ench.put(e, Math.min(level, e.getMaxLevel()));
                 }
             }
-            if (!ench.isEmpty() || mat.getMaxStackSize() == 1) max = Math.min(max, r.getInt("max", 1));
-            return new Reward(id, type, category, display, cost, max,
+            int amount = Math.max(1, r.getInt("amount", 1));
+            if (!ench.isEmpty() || mat.getMaxStackSize() == 1 || amount > 1) max = Math.min(max, r.getInt("max", 1));
+            return new Reward(id, type, category, display, cost, max, amount, false,
                     mat, name, lore, ench, r.getBoolean("unbreakable", false), r.getBoolean("glint", false),
                     null, null, Map.of(), false, false, false);
         }
@@ -114,7 +119,7 @@ public final class RewardCatalog {
                 attrs.put(a, as.getDouble(k));
             }
         }
-        return new Reward(id, type, category, display, cost, 1,
+        return new Reward(id, type, category, display, cost, 1, 1, r.getBoolean("needs-water", false),
                 null, name, lore, Map.of(), false, false,
                 ent, r.getString("variant"), attrs,
                 r.getBoolean("saddled", false), r.getBoolean("glowing", false), r.getBoolean("baby", false));

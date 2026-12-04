@@ -4,7 +4,7 @@
  Player's computer                        Bisect-hosted Minecraft server
  ┌───────────────────────┐   HTTPS/HTTP   ┌──────────────────────────────┐
  │ Anki                  │  JSON, port    │ Paper                         │
- │  └ AnkiMC add-on      │  25580 ─────▶  │  └ AnkiMC plugin              │
+ │  └ AnkiCraft add-on      │  25580 ─────▶  │  └ AnkiCraft plugin              │
  │     • counts Good/Easy│                │     • HTTP API (JDK built-in) │
  │     • batches, retries│  ◀─────        │     • balances + reward queue │
  │     • link / claim UI │  balance,      │     • delivers on PlayerJoin  │
@@ -18,7 +18,7 @@
   reports *counts* of Good/Easy answers and asks to spend points. Editing the
   add-on cannot change what a review is worth.
 * **One server only.** A player's add-on holds a token issued by exactly one
-  plugin instance via `/ankimc link`. There is no global registry; the token is
+  plugin instance via `/ankicraft link`. There is no global registry; the token is
   meaningless anywhere else.
 * **Per-player tokens, no shared secret.** Each player gets their own 40-char
   token when they redeem their one-time 8-char link code. Re-linking rotates
@@ -38,22 +38,23 @@
 2. A `QTimer` (default 120 s) and profile-close both call `tracker.flush()`,
    which POSTs `/api/v1/reviews` in a background thread. On failure the counts
    stay local and the same batch id is reused next time.
-3. The dialog (Tools → AnkiMC) calls `/status` and `/catalog`, then `/claim`.
+3. The dialog (Tools → AnkiCraft) calls `/status` and `/catalog`, then `/claim`.
 
 ## Plugin flow
 
-1. `/ankimc link` → `DataStore.newLinkCode` → player pastes code into Anki →
+1. `/ankicraft link` → `DataStore.newLinkCode` → player pastes code into Anki →
    `POST /link` → `redeemLinkCode` → token.
 2. `POST /reviews` → `markBatch` (dedupe) → `credit` (daily cap applied).
 3. `POST /claim` → `debit` → `addPending`. If the player is online, delivery
    runs immediately on the main thread; otherwise `JoinListener` delivers
-   `join-delay-ticks` after their next login.
+   `join-delay-ticks` after their next login. A 10-second repeating task
+   retries anything held back (e.g. a nautilus waiting for water).
 4. Items (ores, enchanted gear, books) go to the inventory via `addItem`;
    overflow is dropped at the feet. Pets are spawned 1.5 blocks away,
    `setTamed(true)` + `setOwner(player)`, with optional variant, saddle,
    attributes (max-stat horses) and a custom name.
 
-All state is in `plugins/AnkiMC/data.yml`, saved every minute if dirty and
+All state is in `plugins/AnkiCraft/data.yml`, saved every minute if dirty and
 on shutdown.
 
 ## Why HTTP and not RCON

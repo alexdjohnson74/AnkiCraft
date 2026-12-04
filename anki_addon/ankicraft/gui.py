@@ -1,4 +1,4 @@
-"""Tools → AnkiMC dialog: link account, see balance, claim rewards."""
+"""Tools → AnkiCraft dialog: link account, see balance, claim rewards."""
 from __future__ import annotations
 
 from aqt.qt import (
@@ -21,11 +21,11 @@ from . import api, tracker
 PKG = __name__.split(".")[0]
 
 
-class AnkiMCDialog(QDialog):
+class AnkiCraftDialog(QDialog):
     def __init__(self, mw):
         super().__init__(mw)
         self.mw = mw
-        self.setWindowTitle("AnkiMC")
+        self.setWindowTitle("AnkiCraft")
         self.setMinimumWidth(420)
         self.cfg = mw.addonManager.getConfig(PKG) or {}
         self.catalog: list[dict] = []
@@ -44,7 +44,7 @@ class AnkiMCDialog(QDialog):
         self.user_edit = QLineEdit(self.cfg.get("mc_username", ""))
         self.user_edit.setPlaceholderText("Your Minecraft username")
         self.code_edit = QLineEdit()
-        self.code_edit.setPlaceholderText("Code from /ankimc link in game")
+        self.code_edit.setPlaceholderText("Code from /ankicraft link in game")
         form.addRow("Server URL", self.url_edit)
         form.addRow("Minecraft username", self.user_edit)
         form.addRow("Link code", self.code_edit)
@@ -92,7 +92,7 @@ class AnkiMCDialog(QDialog):
         claim_layout.addWidget(claim_btn)
         root.addWidget(claim_box)
 
-        note = QLabel("Good = points, Easy = more points. Again/Hard earn nothing.")
+        note = QLabel("Good = 1 point, Easy = 2 points. Again/Hard earn nothing.")
         note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         root.addWidget(note)
 
@@ -122,7 +122,7 @@ class AnkiMCDialog(QDialog):
             self.mw.addonManager.writeConfig(PKG, self.cfg)
             self.code_edit.clear()
             self.link_status.setText("Linked ✔")
-            tooltip("AnkiMC: account linked")
+            tooltip("AnkiCraft: account linked")
             self._refresh()
 
         self.mw.taskman.run_in_background(work, done)
@@ -188,7 +188,13 @@ class AnkiMCDialog(QDialog):
         for r in self.catalog:
             if r.get("category", "Items") != cat:
                 continue
-            per = " each" if r["type"] == "item" and int(r.get("max", 1)) > 1 else ""
+            bundle = int(r.get("amount", 1))
+            if bundle > 1:
+                per = f" per set of {bundle}"
+            elif r["type"] == "item" and int(r.get("max", 1)) > 1:
+                per = " each"
+            else:
+                per = ""
             self.reward_combo.addItem(f"{r['display']}  ({r['cost']} pts{per})", r["id"])
         if current is not None:
             idx = self.reward_combo.findData(current)
@@ -240,5 +246,5 @@ class AnkiMCDialog(QDialog):
 
 
 def open_dialog(mw):
-    dlg = AnkiMCDialog(mw)
+    dlg = AnkiCraftDialog(mw)
     dlg.exec()

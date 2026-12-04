@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -33,12 +33,12 @@ import java.util.concurrent.Executors;
 public final class HttpApi {
 
     private static final Gson GSON = new Gson();
-    private final AnkiMCPlugin plugin;
+    private final AnkiCraftPlugin plugin;
     private final DataStore store;
     private volatile RewardCatalog catalog;
     private HttpServer server;
 
-    public HttpApi(AnkiMCPlugin plugin, DataStore store, RewardCatalog catalog) {
+    public HttpApi(AnkiCraftPlugin plugin, DataStore store, RewardCatalog catalog) {
         this.plugin = plugin;
         this.store = store;
         this.catalog = catalog;
@@ -61,7 +61,7 @@ public final class HttpApi {
         server.createContext("/api/v1/reviews", ex -> handle(ex, "POST", this::reviews));
         server.createContext("/api/v1/claim", ex -> handle(ex, "POST", this::claim));
         server.setExecutor(Executors.newFixedThreadPool(4, r -> {
-            Thread t = new Thread(r, "AnkiMC-http");
+            Thread t = new Thread(r, "AnkiCraft-http");
             t.setDaemon(true);
             return t;
         }));
@@ -139,7 +139,7 @@ public final class HttpApi {
         String user = str(in, "username");
         String token = str(in, "token");
         if (user == null || !user.matches("[A-Za-z0-9_]{1,16}")) throw new ApiException(400, "Invalid username");
-        if (!store.authenticate(user, token)) throw new ApiException(401, "Not linked or bad token. Run /ankimc link in game.");
+        if (!store.authenticate(user, token)) throw new ApiException(401, "Not linked or bad token. Run /ankicraft link in game.");
         return user;
     }
 
@@ -162,7 +162,7 @@ public final class HttpApi {
         String code = str(in, "code");
         if (user == null || !user.matches("[A-Za-z0-9_]{1,16}")) throw new ApiException(400, "Invalid username");
         String token = store.redeemLinkCode(user, code);
-        if (token == null) throw new ApiException(403, "Wrong code. Run /ankimc link in game and copy the code exactly.");
+        if (token == null) throw new ApiException(403, "Wrong code. Run /ankicraft link in game and copy the code exactly.");
         JsonObject out = new JsonObject();
         out.addProperty("token", token);
         plugin.getLogger().info("Linked Anki for " + user);
@@ -186,6 +186,7 @@ public final class HttpApi {
             m.put("display", r.display());
             m.put("cost", r.cost());
             m.put("max", r.max());
+            m.put("amount", r.amount());
             return m;
         }).toList();
         JsonObject out = new JsonObject();

@@ -10,23 +10,23 @@ import types
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-ADDON = Path(__file__).resolve().parents[1] / "anki_addon" / "ankimc"
+ADDON = Path(__file__).resolve().parents[1] / "anki_addon" / "ankicraft"
 
 CFG = {"server_url": "", "mc_username": "Steve", "link_token": "tok"}
 aqt = types.ModuleType("aqt")
 aqt.mw = types.SimpleNamespace(addonManager=types.SimpleNamespace(getConfig=lambda _n: CFG))
 sys.modules["aqt"] = aqt
 
-# Load api.py directly as a module of package "ankimc" without importing the
+# Load api.py directly as a module of package "ankicraft" without importing the
 # package __init__ (which needs the real Anki GUI).
 import importlib.util  # noqa: E402
 
-pkg = types.ModuleType("ankimc")
+pkg = types.ModuleType("ankicraft")
 pkg.__path__ = [str(ADDON)]
-sys.modules["ankimc"] = pkg
-spec = importlib.util.spec_from_file_location("ankimc.api", ADDON / "api.py")
+sys.modules["ankicraft"] = pkg
+spec = importlib.util.spec_from_file_location("ankicraft.api", ADDON / "api.py")
 api = importlib.util.module_from_spec(spec)
-sys.modules["ankimc.api"] = api
+sys.modules["ankicraft.api"] = api
 spec.loader.exec_module(api)
 
 

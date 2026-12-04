@@ -2,11 +2,11 @@ plugins {
     java
 }
 
-group = "dev.ankimc"
+group = "dev.ankicraft"
 version = "0.1.0"
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(25))
 }
 
 repositories {
@@ -15,7 +15,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:26.3.build.273-stable")
 }
 
 tasks.processResources {
@@ -25,5 +25,5 @@ tasks.processResources {
 }
 
 tasks.jar {
-    archiveFileName.set("AnkiMC-${project.version}.jar")
+    archiveFileName.set("AnkiCraft-${project.version}.jar")
 }

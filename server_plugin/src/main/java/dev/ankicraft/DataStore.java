@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;

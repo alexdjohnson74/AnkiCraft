@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;

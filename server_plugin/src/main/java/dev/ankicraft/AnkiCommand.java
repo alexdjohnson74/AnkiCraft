@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -15,23 +15,23 @@ import java.util.stream.Collectors;
 
 public final class AnkiCommand implements TabExecutor, TabCompleter {
 
-    private final AnkiMCPlugin plugin;
+    private final AnkiCraftPlugin plugin;
     private final DataStore store;
     private final RewardCatalog catalog;
 
-    public AnkiCommand(AnkiMCPlugin plugin, DataStore store, RewardCatalog catalog) {
+    public AnkiCommand(AnkiCraftPlugin plugin, DataStore store, RewardCatalog catalog) {
         this.plugin = plugin;
         this.store = store;
         this.catalog = catalog;
     }
 
-    private static Component prefix() { return Component.text("[AnkiMC] ", NamedTextColor.GOLD); }
+    private static Component prefix() { return Component.text("[AnkiCraft] ", NamedTextColor.GOLD); }
     private static void msg(CommandSender s, String text, NamedTextColor c) { s.sendMessage(prefix().append(Component.text(text, c))); }
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) {
-            msg(sender, "/ankimc link | unlink | balance" + (sender.hasPermission("ankimc.admin") ? " | pending <player> | reload" : ""), NamedTextColor.YELLOW);
+            msg(sender, "/ankicraft link | unlink | balance" + (sender.hasPermission("ankicraft.admin") ? " | pending <player> | reload" : ""), NamedTextColor.YELLOW);
             return true;
         }
         switch (args[0].toLowerCase()) {
@@ -47,7 +47,7 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
                         .append(Component.text(url, NamedTextColor.AQUA)
                                 .clickEvent(ClickEvent.copyToClipboard(url))
                                 .hoverEvent(Component.text("Click to copy"))));
-                p.sendMessage(prefix().append(Component.text("In Anki: Tools → AnkiMC, enter your username, the URL and this code.", NamedTextColor.GRAY)));
+                p.sendMessage(prefix().append(Component.text("In Anki: Tools → AnkiCraft, enter your username, the URL and this code.", NamedTextColor.GRAY)));
                 if (store.isLinked(p.getName()))
                     msg(p, "Note: linking again will disconnect your previous Anki.", NamedTextColor.YELLOW);
             }
@@ -61,12 +61,12 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
                 msg(p, "Balance: " + store.balance(p.getName()) + " points. Pending: " + describePending(p.getName()), NamedTextColor.GREEN);
             }
             case "pending" -> {
-                if (!sender.hasPermission("ankimc.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
-                if (args.length < 2) { msg(sender, "Usage: /ankimc pending <player>", NamedTextColor.RED); return true; }
+                if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
+                if (args.length < 2) { msg(sender, "Usage: /ankicraft pending <player>", NamedTextColor.RED); return true; }
                 msg(sender, args[1] + ": " + store.balance(args[1]) + " pts, pending " + describePending(args[1]), NamedTextColor.GREEN);
             }
             case "reload" -> {
-                if (!sender.hasPermission("ankimc.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
+                if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
                 plugin.reload();
                 msg(sender, "Config reloaded.", NamedTextColor.GREEN);
             }
@@ -88,7 +88,7 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         if (args.length == 1) {
             List<String> base = List.of("link", "unlink", "balance");
-            if (sender.hasPermission("ankimc.admin")) base = List.of("link", "unlink", "balance", "pending", "reload");
+            if (sender.hasPermission("ankicraft.admin")) base = List.of("link", "unlink", "balance", "pending", "reload");
             return base.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
         return List.of();

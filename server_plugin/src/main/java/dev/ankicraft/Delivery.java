@@ -1,4 +1,4 @@
-package dev.ankimc;
+package dev.ankicraft;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -13,6 +13,10 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Cat;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.ZombieNautilus;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Llama;
@@ -54,12 +58,25 @@ public final class Delivery {
         }, delay);
     }
 
-    public void deliverNow(Player player) {
+    /** Runs every few seconds for online players: delivers anything that became deliverable (e.g. entered water). */
+    public void startPeriodicCheck() {
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
+            for (Player p : plugin.getServer().getOnlinePlayers()) {
+                if (!store.peekPending(p.getName()).isEmpty()) deliverNow(p, false);
+            }
+        }, 200L, 200L);
+    }
+
+    public void deliverNow(Player player) { deliverNow(player, true); }
+
+    private void deliverNow(Player player, boolean announceHeld) {
         List<DataStore.Pending> items = store.drainPending(player.getName());
         if (items.isEmpty()) return;
         boolean dropOverflow = plugin.getConfig().getBoolean("delivery.drop-overflow", true);
         List<DataStore.Pending> failed = new ArrayList<>();
         List<String> delivered = new ArrayList<>();
+        List<String> held = new ArrayList<>();
+        boolean inWater = player.isInWater();
 
         for (DataStore.Pending p : items) {
             RewardCatalog.Reward r = catalog.get(p.rewardId());
@@ -67,14 +84,19 @@ public final class Delivery {
                 plugin.getLogger().warning("Unknown reward in queue for " + player.getName() + ": " + p.rewardId());
                 continue; // reward removed from config; drop silently
             }
+            if (r.needsWater() && !inWater) {
+                failed.add(p);
+                held.add(r.display());
+                continue;
+            }
             try {
                 if (r.type() == RewardCatalog.Type.ITEM) {
-                    int leftover = giveItem(player, r, p.amount(), dropOverflow);
-                    if (leftover > 0) failed.add(new DataStore.Pending(p.rewardId(), leftover));
+                    int leftover = giveItem(player, r, p.amount() * r.amount(), dropOverflow);
+                    if (leftover > 0) failed.add(new DataStore.Pending(p.rewardId(), (int) Math.ceil(leftover / (double) r.amount())));
                 } else {
                     for (int i = 0; i < p.amount(); i++) spawnPet(player, r);
                 }
-                delivered.add(p.amount() + "× " + r.display());
+                delivered.add((p.amount() > 1 ? p.amount() + "× " : "") + r.display());
             } catch (Exception ex) {
                 plugin.getLogger().warning("Delivery failed for " + player.getName() + " (" + r.id() + "): " + ex);
                 failed.add(p);
@@ -82,8 +104,12 @@ public final class Delivery {
         }
         store.requeue(player.getName(), failed);
         if (!delivered.isEmpty()) {
-            player.sendMessage(Component.text("[AnkiMC] ", NamedTextColor.GOLD)
+            player.sendMessage(Component.text("[AnkiCraft] ", NamedTextColor.GOLD)
                     .append(Component.text("Your study rewards arrived: " + String.join(", ", delivered), NamedTextColor.GREEN)));
+        }
+        if (announceHeld && !held.isEmpty()) {
+            player.sendMessage(Component.text("[AnkiCraft] ", NamedTextColor.GOLD)
+                    .append(Component.text("Waiting for you to stand in water: " + String.join(", ", held), NamedTextColor.YELLOW)));
         }
     }
 
@@ -115,7 +141,10 @@ public final class Delivery {
                 meta.displayName(MM.deserialize(r.name()).decoration(TextDecoration.ITALIC, false));
             if (r.lore() != null && !r.lore().isEmpty())
                 meta.lore(r.lore().stream().map(l -> MM.deserialize(l).decoration(TextDecoration.ITALIC, false)).toList());
-            for (var e : r.enchants().entrySet()) meta.addEnchant(e.getKey(), e.getValue(), true);
+            for (var e : r.enchants().entrySet()) {
+                if (meta instanceof EnchantmentStorageMeta book) book.addStoredEnchant(e.getKey(), e.getValue(), true);
+                else meta.addEnchant(e.getKey(), e.getValue(), true);
+            }
             if (r.unbreakable()) meta.setUnbreakable(true);
             if (r.glint()) meta.setEnchantmentGlintOverride(true);
             stack.setItemMeta(meta);
@@ -152,7 +181,10 @@ public final class Delivery {
             // Jump strength lives on its own attribute; mirror it via the API too.
             Double jump = r.attributes().get(Attribute.JUMP_STRENGTH);
             if (jump != null) h.setJumpStrength(jump);
-            if (r.saddled()) h.getInventory().setSaddle(new ItemStack(Material.SADDLE));
+        }
+        if (r.saddled() && e instanceof LivingEntity le && le.getEquipment() != null
+                && le.canUseEquipmentSlot(EquipmentSlot.SADDLE)) {
+            le.getEquipment().setItem(EquipmentSlot.SADDLE, new ItemStack(Material.SADDLE));
         }
         if (r.glowing()) e.setGlowing(true);
 
@@ -189,6 +221,8 @@ public final class Delivery {
                 p.setVariant(Parrot.Variant.valueOf(v));
             } else if (e instanceof Llama l) {
                 l.setColor(Llama.Color.valueOf(v));
+            } else if (e instanceof ZombieNautilus zn) {
+                zn.setVariant(v.equals("WARM") ? ZombieNautilus.Variant.WARM : ZombieNautilus.Variant.TEMPERATE);
             }
         } catch (IllegalArgumentException ex) {
             plugin.getLogger().warning("Unknown variant '" + variant + "' for " + e.getType());

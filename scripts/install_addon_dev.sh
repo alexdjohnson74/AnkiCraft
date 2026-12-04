@@ -3,7 +3,7 @@
 # Restart Anki after running this. Re-run is safe.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$REPO/anki_addon/ankimc"
+SRC="$REPO/anki_addon/ankicraft"
 
 case "$(uname -s)" in
   Darwin) ADDONS="$HOME/Library/Application Support/Anki2/addons21" ;;
@@ -12,7 +12,7 @@ case "$(uname -s)" in
 esac
 
 mkdir -p "$ADDONS"
-DEST="$ADDONS/ankimc"
+DEST="$ADDONS/ankicraft"
 if [ -e "$DEST" ] && [ ! -L "$DEST" ]; then
   echo "Refusing: $DEST exists and is not a symlink. Remove it first." >&2
   exit 1
