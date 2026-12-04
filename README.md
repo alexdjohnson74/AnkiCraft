@@ -26,6 +26,8 @@ add-on cannot talk to any other server.
 
 ## For players
 
+Print-friendly one-page version: [docs/AnkiCraft-Player-Guide.pdf](docs/AnkiCraft-Player-Guide.pdf)
+
 1. Join the server and run `/ankicraft link`. It gives you a one-time **link code**.
 2. Download the latest `ankicraft.ankiaddon` from the
    [Releases](../../releases) page and double-click it (or Anki →
