@@ -5,6 +5,7 @@ import webbrowser
 
 from aqt.qt import (
     QAbstractItemView,
+    QAction,
     QDialog,
     QFormLayout,
     QFrame,
@@ -51,6 +52,12 @@ def setup_menu(mw) -> None:
     menu.addSeparator()
     guide = menu.addAction("Setup guide (PDF)")
     guide.triggered.connect(lambda: webbrowser.open(GUIDE_URL))
+
+    # macOS: Qt guesses a role from an action's text and moves matches into the
+    # application menu. "Setup..." matches the Preferences heuristic, which made
+    # this item hijack Anki > Preferences. NoRole keeps every item where it is.
+    for action in (shop, link, guide):
+        action.setMenuRole(QAction.MenuRole.NoRole)
 
 
 def open_shop(mw) -> None:
@@ -288,7 +295,9 @@ class ShopDialog(QDialog):
             name = QTableWidgetItem(r["display"])
             name.setData(Qt.ItemDataRole.UserRole, r["id"])
             bundle = int(r.get("amount", 1))
-            if bundle > 1:
+            if r.get("owner"):
+                price_txt = f"Owned by {r['owner']}"
+            elif bundle > 1:
                 price_txt = f"{r['cost']:,} / set of {bundle}"
             elif r["type"] == "item" and int(r.get("max", 1)) > 1:
                 price_txt = f"{r['cost']:,} each"
@@ -296,7 +305,10 @@ class ShopDialog(QDialog):
                 price_txt = f"{r['cost']:,}"
             price = QTableWidgetItem(price_txt)
             price.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            if r["cost"] > self.balance:
+            if r.get("unique"):
+                name.setToolTip("Only one exists on the server. It is lost if its owner dies, "
+                                "and then returns to the shop.")
+            if r["cost"] > self.balance or r.get("owner"):
                 name.setForeground(Qt.GlobalColor.gray)
                 price.setForeground(Qt.GlobalColor.gray)
             self.items.setItem(row, 0, name)
@@ -327,6 +339,10 @@ class ShopDialog(QDialog):
         self.selected_label.setText(r["display"])
         self.total_label.setText(f"Total: {total:,} pts")
         affordable = total <= self.balance
+        if r.get("owner"):
+            self.buy_btn.setEnabled(False)
+            self.buy_btn.setText(f"Only one exists: {r['owner']} has it")
+            return
         self.buy_btn.setEnabled(affordable)
         self.buy_btn.setText("Buy: delivered on next login" if affordable else f"Need {total - self.balance:,} more points")
 
@@ -356,7 +372,7 @@ class ShopDialog(QDialog):
                 resp = fut.result()
             except api.ApiError as e:
                 showWarning(f"Purchase failed: {e}")
-                self._update_total()
+                self.refresh()  # e.g. someone else just bought a one-of-a-kind item
                 return
             tracker.remember_status(resp)
             self.balance = int(resp.get("balance", self.balance))
@@ -366,6 +382,8 @@ class ShopDialog(QDialog):
                 items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
                 self.pending_label.setText(f"Waiting for your next login: {items}")
             tooltip(f"AnkiCraft: bought {label}", period=3000)
+            if r.get("unique"):
+                r["owner"] = "you"
             self._fill_items(self.categories.currentRow())
 
         self.mw.taskman.run_in_background(work, done)

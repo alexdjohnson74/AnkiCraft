@@ -31,7 +31,7 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) {
-            msg(sender, "/ankicraft link | unlink | balance" + (sender.hasPermission("ankicraft.admin") ? " | pending <player> | reload" : ""), NamedTextColor.YELLOW);
+            msg(sender, "/ankicraft link | unlink | balance" + (sender.hasPermission("ankicraft.admin") ? " | pending <player> | reload | unique | release <id>" : ""), NamedTextColor.YELLOW);
             return true;
         }
         switch (args[0].toLowerCase()) {
@@ -70,6 +70,19 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
                 plugin.reload();
                 msg(sender, "Config reloaded.", NamedTextColor.GREEN);
             }
+            case "unique" -> {
+                if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
+                var owners = store.uniqueOwners();
+                if (owners.isEmpty()) msg(sender, "No one-of-a-kind items are owned right now.", NamedTextColor.GREEN);
+                owners.forEach((id, owner) -> msg(sender, id + ": bought by " + owner, NamedTextColor.GREEN));
+            }
+            case "release" -> {
+                if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
+                if (args.length < 2) { msg(sender, "Usage: /ankicraft release <reward id>", NamedTextColor.RED); return true; }
+                String id = args[1].toLowerCase();
+                if (store.releaseUnique(id)) msg(sender, id + " is for sale again. This does not remove an existing copy.", NamedTextColor.GREEN);
+                else msg(sender, id + " is not owned by anyone.", NamedTextColor.YELLOW);
+            }
             default -> msg(sender, "Unknown subcommand.", NamedTextColor.RED);
         }
         return true;
@@ -88,9 +101,11 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         if (args.length == 1) {
             List<String> base = List.of("link", "unlink", "balance");
-            if (sender.hasPermission("ankicraft.admin")) base = List.of("link", "unlink", "balance", "pending", "reload");
+            if (sender.hasPermission("ankicraft.admin")) base = List.of("link", "unlink", "balance", "pending", "reload", "unique", "release");
             return base.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("release") && sender.hasPermission("ankicraft.admin"))
+            return store.uniqueOwners().keySet().stream().filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         return List.of();
     }
 }

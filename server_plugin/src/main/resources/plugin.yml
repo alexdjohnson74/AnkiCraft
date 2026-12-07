@@ -7,7 +7,7 @@ author: Alex Johnson
 commands:
   ankicraft:
     description: Link your Anki add-on, check balance, admin tools.
-    usage: /ankicraft <link|unlink|balance|pending|reload>
+    usage: /ankicraft <link|unlink|balance|pending|reload|unique|release>
 permissions:
   ankicraft.use:
     description: Link an Anki account and check balance.

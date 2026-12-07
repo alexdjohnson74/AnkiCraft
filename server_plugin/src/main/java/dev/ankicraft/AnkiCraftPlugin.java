@@ -8,6 +8,7 @@ public final class AnkiCraftPlugin extends JavaPlugin {
     private RewardCatalog catalog;
     private HttpApi api;
     private Delivery delivery;
+    private Abilities abilities;
 
     @Override
     public void onEnable() {
@@ -15,8 +16,11 @@ public final class AnkiCraftPlugin extends JavaPlugin {
         store = new DataStore(this);
         store.load();
         catalog = RewardCatalog.fromConfig(getConfig(), getLogger());
-        delivery = new Delivery(this, store, catalog);
+        abilities = new Abilities(this);
+        abilities.start();
+        delivery = new Delivery(this, store, catalog, abilities.abilityKey());
         delivery.startPeriodicCheck();
+        new UniqueItems(this, store).start();
 
         getServer().getPluginManager().registerEvents(new JoinListener(this, delivery), this);
         var cmd = getCommand("ankicraft");
@@ -37,6 +41,7 @@ public final class AnkiCraftPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (api != null) api.stop();
+        if (abilities != null) abilities.stop();
         if (store != null) store.save();
     }
 

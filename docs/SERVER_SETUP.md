@@ -48,6 +48,16 @@
 | `/ankicraft balance` | players | Show points and queued rewards. |
 | `/ankicraft pending <player>` | ops | Inspect another player's balance/queue. |
 | `/ankicraft reload` | ops | Reload `config.yml`. |
+| `/ankicraft unique` | ops | List who owns each one-of-a-kind (`unique: true`) item. |
+| `/ankicraft release <id>` | ops | Put a one-of-a-kind item back on sale, e.g. after it was deleted in creative mode. Does not remove an existing copy. |
+
+## Updating from an older version
+
+Replace the jar and restart. The plugin never overwrites an existing
+`plugins/AnkiCraft/config.yml`, so new rewards and settings do not appear on
+their own. Either rename the old file to `config.yml.bak` and restart to get
+the new defaults (do this only if you never edited it), or copy the new
+entries in by hand. Never delete `data.yml`: it holds balances and links.
 
 ## No extra port?
 
