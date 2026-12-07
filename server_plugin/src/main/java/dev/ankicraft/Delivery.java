@@ -10,6 +10,9 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Cat;
@@ -26,6 +29,7 @@ import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
@@ -41,8 +45,12 @@ public final class Delivery {
     private final JavaPlugin plugin;
     private final DataStore store;
     private volatile RewardCatalog catalog;
+    private final NamespacedKey abilityKey;
+    private final NamespacedKey uniqueKey;
 
-    public Delivery(JavaPlugin plugin, DataStore store, RewardCatalog catalog) {
+    public Delivery(JavaPlugin plugin, DataStore store, RewardCatalog catalog, NamespacedKey abilityKey) {
+        this.abilityKey = abilityKey;
+        this.uniqueKey = UniqueItems.key(plugin);
         this.plugin = plugin;
         this.store = store;
         this.catalog = catalog;
@@ -144,6 +152,25 @@ public final class Delivery {
             for (var e : r.enchants().entrySet()) {
                 if (meta instanceof EnchantmentStorageMeta book) book.addStoredEnchant(e.getKey(), e.getValue(), true);
                 else meta.addEnchant(e.getKey(), e.getValue(), true);
+            }
+            if (!r.attributes().isEmpty()) {
+                // Explicit modifiers replace the item's built-in ones (a sword would lose
+                // its normal damage), so copy those first and add the bonus on top.
+                r.material().getDefaultAttributeModifiers().forEach(meta::addAttributeModifier);
+                EquipmentSlotGroup slot = r.material().getEquipmentSlot().getGroup();
+                for (var a : r.attributes().entrySet()) {
+                    NamespacedKey key = new NamespacedKey(plugin, r.id().toLowerCase(Locale.ROOT) + "_" + a.getKey().getKey().getKey());
+                    meta.addAttributeModifier(a.getKey(),
+                            new AttributeModifier(key, a.getValue(), AttributeModifier.Operation.ADD_NUMBER, slot));
+                }
+            }
+            if (!r.abilities().isEmpty())
+                meta.getPersistentDataContainer().set(abilityKey, PersistentDataType.STRING, String.join(",", r.abilities()));
+            if (r.unique()) {
+                // The tag lets UniqueItems see when this copy is destroyed; the curse
+                // makes sure it is destroyed (not dropped) when its holder dies.
+                meta.getPersistentDataContainer().set(uniqueKey, PersistentDataType.STRING, r.id());
+                meta.addEnchant(Enchantment.VANISHING_CURSE, 1, true);
             }
             if (r.unbreakable()) meta.setUnbreakable(true);
             if (r.glint()) meta.setEnchantmentGlintOverride(true);

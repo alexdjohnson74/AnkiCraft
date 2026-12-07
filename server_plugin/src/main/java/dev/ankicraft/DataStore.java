@@ -41,6 +41,8 @@ public final class DataStore {
     private final Map<String, String> daily = new HashMap<>();
     // username -> recent batch ids (dedupe retries)
     private final Map<String, List<String>> seenBatches = new HashMap<>();
+    // unique reward id -> username holding the server's only copy
+    private final Map<String, String> uniqueOwners = new LinkedHashMap<>();
 
     public DataStore(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -156,6 +158,27 @@ public final class DataStore {
         dirty = true;
     }
 
+    // ---- unique rewards (one copy on the server) -----------------------------
+
+    /** Reserves the only copy for this player. False if someone already has it. */
+    public synchronized boolean takeUnique(String rewardId, String username) {
+        if (uniqueOwners.putIfAbsent(rewardId, username) != null) return false;
+        dirty = true;
+        return true;
+    }
+
+    /** Puts the reward back on sale. False if it was not taken. */
+    public synchronized boolean releaseUnique(String rewardId) {
+        if (uniqueOwners.remove(rewardId) == null) return false;
+        dirty = true;
+        return true;
+    }
+
+    /** Who bought the only copy, or null if it is for sale. */
+    public synchronized String uniqueOwner(String rewardId) { return uniqueOwners.get(rewardId); }
+
+    public synchronized Map<String, String> uniqueOwners() { return new LinkedHashMap<>(uniqueOwners); }
+
     // ---- persistence --------------------------------------------------------
 
     public synchronized void load() {
@@ -164,6 +187,7 @@ public final class DataStore {
         readMap(y.getConfigurationSection("linkCodes"), linkCodes);
         readMap(y.getConfigurationSection("tokens"), tokens);
         readMap(y.getConfigurationSection("daily"), daily);
+        readMap(y.getConfigurationSection("unique"), uniqueOwners);
         ConfigurationSection b = y.getConfigurationSection("balances");
         if (b != null) for (String k : b.getKeys(false)) balances.put(k, b.getInt(k));
         ConfigurationSection s = y.getConfigurationSection("seenBatches");
@@ -195,6 +219,7 @@ public final class DataStore {
         tokens.forEach((k, v) -> y.set("tokens." + k, v));
         balances.forEach((k, v) -> y.set("balances." + k, v));
         daily.forEach((k, v) -> y.set("daily." + k, v));
+        uniqueOwners.forEach((k, v) -> y.set("unique." + k, v));
         seenBatches.forEach((k, v) -> y.set("seenBatches." + k, v));
         for (var e : pending.entrySet()) {
             List<Map<String, Object>> list = new ArrayList<>();

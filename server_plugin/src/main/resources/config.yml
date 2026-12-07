@@ -24,6 +24,30 @@ delivery:
   # Ticks to wait after login before delivering (lets the world load).
   join-delay-ticks: 40
 
+# Tuning for item `abilities` (see the reward catalog notes below).
+abilities:
+  # sprint-speed: extra sprint speed as a fraction. 1.535 = +153.5%, which
+  # takes a sprinting player (5.6 blocks/s) to max horse speed (14.2 blocks/s).
+  sprint-speed-bonus: 1.535
+  # lightning: chance per melee hit (0-1) and bonus damage (2 = one heart).
+  lightning-chance: 0.3
+  lightning-damage: 6
+  # lightning, aimed: hold the item up (use button) with the crosshair on one
+  # creature for this many seconds to strike it, within this many blocks.
+  lightning-aim-seconds: 3
+  lightning-aim-range: 24
+  lightning-aim-damage: 10
+  # invisible: how long the wearer stays hidden from players after taking damage.
+  invisible-seconds: 30
+  # lifesteal: share of the damage dealt (after the target's armor) that heals
+  # the holder.
+  lifesteal-fraction: 0.5
+  # reflect (only while the shield is raised): every hit on the holder deals
+  # thorns-damage to the attacker; a blocked hit also sends back this share of
+  # its damage.
+  thorns-damage: 4
+  reflect-fraction: 0.5
+
 # ---------------------------------------------------------------------------
 # Reward catalog. id -> definition. Players see "display" grouped by "category".
 #
@@ -32,6 +56,32 @@ delivery:
 #                purchases can be made in one claim.
 #                optional: name (MiniMessage), lore: [lines],
 #                enchants: {MENDING: max, SHARPNESS: 5}, unbreakable, glint
+#                `max` is the vanilla cap; a number may go past it (POWER: 8).
+#                attributes: {ATTACK_DAMAGE: 4} is a bonus ADDED to the item's
+#                normal stats while it is held/worn (shields: off hand only).
+#                Useful: ATTACK_DAMAGE, ATTACK_SPEED, ARMOR, ARMOR_TOUGHNESS,
+#                MAX_HEALTH (2 = one heart), KNOCKBACK_RESISTANCE (0-1),
+#                MOVEMENT_SPEED. Bows ignore ATTACK_DAMAGE; raise POWER instead.
+#                unique: true  only ONE copy exists on the server. Once bought
+#                it leaves the shop until that copy is destroyed: the holder
+#                dies (it gets Curse of Vanishing automatically), it despawns
+#                or burns on the ground, or it breaks. Admins: /ankicraft unique
+#                lists owners, /ankicraft release <id> puts one back on sale.
+#                abilities: [..] special powers, tuned under `abilities:` above:
+#                  invisible     helmet: mobs never target the wearer. Taking
+#                                damage hides them from players for a while
+#                  true-sight    main hand: still sees `invisible` players
+#                  sprint-speed  main hand: sprint at about max horse speed
+#                  skyborne      main hand: no fall damage, Jump Boost II
+#                  lightning     main hand: melee hits may call lightning;
+#                                hold it up aimed at a target to strike it
+#                  strength      main hand: holder has Strength II
+#                  lifesteal     main hand: melee hits heal the holder
+#                  reflect       shield, while raised: attackers take thorns
+#                                damage and part of each blocked hit
+#                  sea-blessing  main hand: Dolphin's Grace, Water Breathing,
+#                                Night Vision
+#                A trident's ATTACK_DAMAGE bonus also applies when thrown.
 #   type: pet    spawns `entity` next to the player, tamed & owned by them.
 #                optional: name ({player} is replaced), variant, saddled,
 #                baby, needs-water (held until the player stands in water),
@@ -63,6 +113,82 @@ rewards:
   mace: { type: item, category: "Gear", material: MACE, display: "Mace", cost: 1000, max: 1 }
   trident: { type: item, category: "Gear", material: TRIDENT, display: "Trident", cost: 250, max: 1 }
   totem: { type: item, category: "Gear", material: TOTEM_OF_UNDYING, display: "Totem of Undying", cost: 1000, max: 1 }
+  # Needed (with a Netherite Ingot) to upgrade diamond gear at a smithing table.
+  netherite_upgrade: { type: item, category: "Gear", material: NETHERITE_UPGRADE_SMITHING_TEMPLATE, display: "Netherite Upgrade Template", cost: 500, max: 4 }
+  nether_star: { type: item, category: "Gear", material: NETHER_STAR, display: "Nether Star", cost: 2000, max: 4 }
+  shulker_shells: { type: item, category: "Gear", material: SHULKER_SHELL, display: "Shulker Shells (pair, makes 1 box)", cost: 500, amount: 2, max: 4 }
+
+  # --- Legendary gear: one of each on the server; lost on death (see `unique`) ---
+  ares_sword:
+    type: item
+    category: "Legendary Gear"
+    material: NETHERITE_SWORD
+    display: "Ares's Sword (heals you for half the damage dealt, Strength II, +4 damage, fully enchanted)"
+    name: "<red>Ares's Sword"
+    lore: ["<gray>Grants Strength II while held.", "<gray>Heals you for half the damage it deals."]
+    unique: true
+    cost: 5000
+    attributes: { ATTACK_DAMAGE: 4 }
+    abilities: [strength, lifesteal]
+    enchants: { SHARPNESS: max, LOOTING: max, SWEEPING_EDGE: max, FIRE_ASPECT: max, KNOCKBACK: max, UNBREAKING: max, MENDING: max }
+  zeus_spear:
+    type: item
+    category: "Legendary Gear"
+    material: NETHERITE_SPEAR
+    display: "Zeus's Spear (lightning, horse-speed sprint, no fall damage, fully enchanted)"
+    name: "<yellow>Zeus's Spear"
+    lore: ["<gray>Hits may call lightning. Hold it up and keep", "<gray>aim on a target to strike it from afar.", "<gray>Sprint like the wind, leap high, never take fall damage."]
+    unique: true
+    cost: 8000
+    attributes: { ATTACK_DAMAGE: 4 }
+    abilities: [sprint-speed, skyborne, lightning]
+    enchants: { SHARPNESS: max, LUNGE: max, LOOTING: max, FIRE_ASPECT: max, KNOCKBACK: max, UNBREAKING: max, MENDING: max }
+  poseidon_trident:
+    type: item
+    category: "Legendary Gear"
+    material: TRIDENT
+    display: "Poseidon's Trident (+10 damage melee and thrown, fast strikes, sea powers, fully enchanted)"
+    name: "<aqua>Poseidon's Trident"
+    lore: ["<gray>While held: Dolphin's Grace,", "<gray>Water Breathing and Night Vision.", "<gray>Strikes just as hard when thrown."]
+    unique: true
+    cost: 6000
+    attributes: { ATTACK_DAMAGE: 10, ATTACK_SPEED: 0.5 }
+    abilities: [sea-blessing]
+    enchants: { SHARPNESS: max, IMPALING: max, LOYALTY: max, CHANNELING: max, UNBREAKING: max, MENDING: max }
+  artemis_bow:
+    type: item
+    category: "Legendary Gear"
+    material: BOW
+    display: "Artemis's Bow (Power X, sees the Helm of Darkness wearer, fully enchanted)"
+    name: "<gold>Artemis's Bow"
+    lore: ["<gray>The quiver never empties.", "<gray>In hand, nothing hides from the hunter."]
+    abilities: [true-sight]
+    unique: true
+    cost: 6000
+    enchants: { POWER: 10, PUNCH: max, FLAME: max, INFINITY: max, UNBREAKING: max }
+  helm_of_darkness:
+    type: item
+    category: "Legendary Gear"
+    material: NETHERITE_HELMET
+    display: "Helm of Darkness (mobs ignore you; vanish for 30s when hurt)"
+    name: "<dark_purple>Helm of Darkness"
+    lore: ["<gray>No mob will hunt you.", "<gray>When hurt, you vanish for 30 seconds."]
+    unique: true
+    cost: 8000
+    abilities: [invisible]
+    enchants: { PROTECTION: max, UNBREAKING: max, MENDING: max }
+  aegis:
+    type: item
+    category: "Legendary Gear"
+    material: SHIELD
+    display: "Aegis (raised: thorns + reflects half of blocked damage)"
+    name: "<gold>Aegis"
+    lore: ["<gray>While raised, attackers are hurt and", "<gray>blocked hits send half their damage back."]
+    unique: true
+    cost: 4000
+    attributes: { ARMOR: 4, KNOCKBACK_RESISTANCE: 0.5 }
+    abilities: [reflect]
+    enchants: { UNBREAKING: max, MENDING: max }
 
   # --- Max-level enchanted books, 1000 each -------------------------------------
   book_mending: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Mending", cost: 1000, enchants: { MENDING: max } }

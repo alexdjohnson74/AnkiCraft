@@ -187,6 +187,11 @@ public final class HttpApi {
             m.put("cost", r.cost());
             m.put("max", r.max());
             m.put("amount", r.amount());
+            if (r.unique()) {
+                m.put("unique", true);
+                String owner = store.uniqueOwner(r.id());
+                if (owner != null) m.put("owner", owner);
+            }
             return m;
         }).toList();
         JsonObject out = new JsonObject();
@@ -220,7 +225,13 @@ public final class HttpApi {
         int amount = integer(in, "amount", 1);
         if (amount < 1 || amount > r.max()) throw new ApiException(400, "Amount must be 1–" + r.max());
         int cost = r.cost() * amount;
-        if (!store.debit(user, cost)) throw new ApiException(402, "Not enough points (need " + cost + ")");
+        // Reserve a one-of-a-kind item before charging, so two buyers cannot both get it.
+        if (r.unique() && !store.takeUnique(r.id(), user))
+            throw new ApiException(409, "Only one exists and " + store.uniqueOwner(r.id()) + " has it. It returns to the shop if it is lost.");
+        if (!store.debit(user, cost)) {
+            if (r.unique()) store.releaseUnique(r.id());
+            throw new ApiException(402, "Not enough points (need " + cost + ")");
+        }
         store.addPending(user, r.id(), amount);
         // If they're online right now, hand it over immediately on the main thread.
         Bukkit.getScheduler().runTask(plugin, () -> {
