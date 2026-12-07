@@ -14,8 +14,9 @@ points:
   easy: 2
   # Max points one player can earn per real-world day. 0 = unlimited.
   daily-cap: 400
-  # Reject review batches claiming more than this many answers at once.
-  # Protects against a modified add-on. ~1 card/3s for the send interval.
+  # Only used when daily-cap is 0: a single batch counts at most this many
+  # answers. (With a daily cap, the cap is the protection against a modified
+  # add-on, and a large backlog from studying offline is accepted whole.)
   max-batch-size: 200
 
 delivery:

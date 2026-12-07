@@ -53,4 +53,5 @@ public final class AnkiCraftPlugin extends JavaPlugin {
     }
 
     public Delivery delivery() { return delivery; }
+    public RewardCatalog catalog() { return catalog; }
 }

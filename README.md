@@ -38,6 +38,10 @@ Print-friendly one-page version: [docs/AnkiCraft-Player-Guide.pdf](docs/AnkiCraf
 4. Review cards. Open **AnkiCraft → Shop** any time to see your balance,
    browse items by category, and buy with your points.
 
+Updates: when a new version is released, the add-on offers it the next time
+Anki starts. Click **Yes**, then restart Anki. (Versions before 0.2.1 cannot do
+this; install 0.2.1 or later from the Releases page once.)
+
 Your Anki account is now tied to your Minecraft username on that server.
 If you ever need to re-link (new computer, lost code), run `/ankicraft link` again
 in game. This invalidates the old code.
@@ -59,7 +63,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 * Plugin: `cd server_plugin && gradle build` (needs JDK 25; Gradle downloads one if missing). The jar lands in
   `server_plugin/build/libs/`.
 * Release: push a tag like `v0.1.0`. GitHub Actions builds the plugin jar and
-  packages the add-on, then attaches both to a GitHub Release.
+  packages the add-on, then attaches both to a GitHub Release. Players'
+  add-ons pick the new release up by themselves on their next Anki start.
 
 ## License
 

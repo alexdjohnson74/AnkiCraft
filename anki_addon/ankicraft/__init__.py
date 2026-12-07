@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from aqt import gui_hooks, mw
 
-from . import tracker
+from . import tracker, updater
 from .gui import setup_menu
 
 ADDON_NAME = "AnkiCraft"
@@ -26,6 +26,7 @@ def _add_menu() -> None:
 def _on_profile_open() -> None:
     tracker.load()
     tracker.start_timer()
+    updater.check_on_startup()
 
 
 def _on_profile_close() -> None:

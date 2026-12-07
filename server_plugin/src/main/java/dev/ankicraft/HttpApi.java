@@ -207,13 +207,26 @@ public final class HttpApi {
         int good = integer(in, "good", 0);
         int easy = integer(in, "easy", 0);
         if (batch == null || batch.length() > 64) throw new ApiException(400, "Missing batch_id");
-        if (good < 0 || easy < 0 || good + easy > catalog.maxBatch) throw new ApiException(400, "Batch too large");
+        if (good < 0 || easy < 0) throw new ApiException(400, "Invalid counts");
+        // A backlog bigger than max-batch-size (studied offline, server was down) used to be
+        // rejected, and the add-on then retried the same growing batch forever. With a daily
+        // cap the cap already bounds what a batch can earn, so take it whole; without one,
+        // trim it to the limit instead of refusing.
+        if (catalog.dailyCap <= 0 && good + easy > catalog.maxBatch) {
+            easy = Math.min(easy, catalog.maxBatch);
+            good = Math.min(good, catalog.maxBatch - easy);
+        }
         JsonObject out = new JsonObject();
         int credited = 0;
+        boolean capped = false;
         if (store.markBatch(user, batch)) {
-            credited = store.credit(user, good * catalog.pointsGood + easy * catalog.pointsEasy, catalog.dailyCap);
+            int earned = good * catalog.pointsGood + easy * catalog.pointsEasy;
+            credited = store.credit(user, earned, catalog.dailyCap);
+            capped = credited < earned;
         }
         out.addProperty("credited", credited);
+        // True when the daily cap swallowed some of this batch, so the add-on can say so.
+        out.addProperty("capped", capped);
         out.addProperty("balance", store.balance(user));
         return out;
     }
