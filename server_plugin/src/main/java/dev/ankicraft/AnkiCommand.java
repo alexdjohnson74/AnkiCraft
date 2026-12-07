@@ -31,7 +31,7 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) {
-            msg(sender, "/ankicraft link | unlink | balance" + (sender.hasPermission("ankicraft.admin") ? " | pending <player> | reload | unique | release <id>" : ""), NamedTextColor.YELLOW);
+            msg(sender, "/ankicraft link | unlink | balance" + (sender.hasPermission("ankicraft.admin") ? " | pending <player> | reload | unique | release <id> | give <id> [player]" : ""), NamedTextColor.YELLOW);
             return true;
         }
         switch (args[0].toLowerCase()) {
@@ -70,6 +70,22 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
                 plugin.reload();
                 msg(sender, "Config reloaded.", NamedTextColor.GREEN);
             }
+            case "give" -> {
+                // A free purchase, for testing: same delivery, and a one-of-a-kind item is reserved too.
+                if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
+                if (args.length < 2) { msg(sender, "Usage: /ankicraft give <reward id> [player]", NamedTextColor.RED); return true; }
+                Player to = args.length >= 3 ? plugin.getServer().getPlayerExact(args[2]) : (sender instanceof Player self ? self : null);
+                if (to == null) { msg(sender, "That player is not online.", NamedTextColor.RED); return true; }
+                RewardCatalog.Reward r = plugin.catalog().get(args[1]);
+                if (r == null) { msg(sender, "Unknown reward id: " + args[1], NamedTextColor.RED); return true; }
+                if (r.unique() && !store.takeUnique(r.id(), to.getName())) {
+                    msg(sender, "Only one exists and " + store.uniqueOwner(r.id()) + " has it. /ankicraft release " + r.id() + " frees it.", NamedTextColor.RED);
+                    return true;
+                }
+                store.addPending(to.getName(), r.id(), 1);
+                plugin.delivery().deliverNow(to);
+                msg(sender, "Gave " + r.display() + " to " + to.getName() + ".", NamedTextColor.GREEN);
+            }
             case "unique" -> {
                 if (!sender.hasPermission("ankicraft.admin")) { msg(sender, "No permission.", NamedTextColor.RED); return true; }
                 var owners = store.uniqueOwners();
@@ -101,9 +117,11 @@ public final class AnkiCommand implements TabExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         if (args.length == 1) {
             List<String> base = List.of("link", "unlink", "balance");
-            if (sender.hasPermission("ankicraft.admin")) base = List.of("link", "unlink", "balance", "pending", "reload", "unique", "release");
+            if (sender.hasPermission("ankicraft.admin")) base = List.of("link", "unlink", "balance", "pending", "reload", "unique", "release", "give");
             return base.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("give") && sender.hasPermission("ankicraft.admin"))
+            return plugin.catalog().all().keySet().stream().filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("release") && sender.hasPermission("ankicraft.admin"))
             return store.uniqueOwners().keySet().stream().filter(s -> s.startsWith(args[1].toLowerCase())).toList();
         return List.of();

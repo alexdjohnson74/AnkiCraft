@@ -48,6 +48,7 @@
 | `/ankicraft balance` | players | Show points and queued rewards. |
 | `/ankicraft pending <player>` | ops | Inspect another player's balance/queue. |
 | `/ankicraft reload` | ops | Reload `config.yml`. |
+| `/ankicraft give <id> [player]` | ops | Hand out a reward for free (for testing). A one-of-a-kind item is reserved exactly as if it had been bought. |
 | `/ankicraft unique` | ops | List who owns each one-of-a-kind (`unique: true`) item. |
 | `/ankicraft release <id>` | ops | Put a one-of-a-kind item back on sale, e.g. after it was deleted in creative mode. Does not remove an existing copy. |
 

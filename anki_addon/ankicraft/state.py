@@ -16,6 +16,8 @@ _DEFAULT: dict[str, Any] = {
     "unsent_easy": 0,
     # Batch id for the batch currently in flight (lets the server dedupe retries).
     "inflight": None,
+    # Why the last send failed (None once a send succeeds).
+    "last_error": None,
     # Last balance the server reported, for display when offline.
     "last_balance": 0,
     "last_pending": [],

@@ -26,7 +26,7 @@ from aqt.qt import (
 )
 from aqt.utils import showInfo, showWarning, tooltip
 
-from . import api, tracker
+from . import api, tracker, updater
 
 PKG = __name__.split(".")[0]
 GUIDE_URL = "https://github.com/alexdjohnson74/AnkiCraft/blob/main/docs/AnkiCraft-Player-Guide.pdf"
@@ -56,7 +56,10 @@ def setup_menu(mw) -> None:
     # macOS: Qt guesses a role from an action's text and moves matches into the
     # application menu. "Setup..." matches the Preferences heuristic, which made
     # this item hijack Anki > Preferences. NoRole keeps every item where it is.
-    for action in (shop, link, guide):
+    update = menu.addAction("Check for updates")
+    update.triggered.connect(lambda: updater.check(manual=True))
+
+    for action in (shop, link, guide, update):
         action.setMenuRole(QAction.MenuRole.NoRole)
 
 
@@ -258,6 +261,9 @@ class ShopDialog(QDialog):
                     self.pending_label.setText(f"Waiting for your next login: {items}")
                 else:
                     self.pending_label.setText("Nothing waiting for delivery.")
+                problem = tracker.send_problem()
+                if problem:
+                    self.pending_label.setText(self.pending_label.text() + "\n" + problem)
                 self._load_catalog(cat.get("rewards", []))
                 self._update_total()
 
