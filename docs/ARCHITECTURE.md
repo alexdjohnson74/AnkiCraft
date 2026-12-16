@@ -23,10 +23,11 @@
 * **Per-player tokens, no shared secret.** Each player gets their own 40-char
   token when they redeem their one-time 8-char link code. Re-linking rotates
   the token. Nobody ever needs the RCON password or server console.
-* **Abuse limits.** `points.max-batch-size` rejects absurd batches and
-  `points.daily-cap` bounds what a modified client could earn per day. A
-  truly honest-client guarantee would need Anki's review log to be verified
-  server-side, which is out of scope. Caps keep cheating low-value.
+* **Abuse limits.** `points.max-batch-size` trims absurd batches. The daily
+  cap is off by default (`points.daily-cap: 0`), so nothing bounds what a
+  modified client could earn per day; set it above 0 to bring that limit back.
+  A truly honest-client guarantee would need Anki's review log to be verified
+  server-side, which is out of scope.
 * **Idempotent reporting.** Each batch carries a UUID. If the network drops
   after the server credited it but before the add-on heard back, the retry is
   recognised and not double-counted.
@@ -44,7 +45,7 @@
 
 1. `/ankicraft link` → `DataStore.newLinkCode` → player pastes code into Anki →
    `POST /link` → `redeemLinkCode` → token.
-2. `POST /reviews` → `markBatch` (dedupe) → `credit` (daily cap applied).
+2. `POST /reviews` → `markBatch` (dedupe) → `credit` (daily cap applied, if one is set).
 3. `POST /claim` → `debit` → `addPending`. If the player is online, delivery
    runs immediately on the main thread; otherwise `JoinListener` delivers
    `join-delay-ticks` after their next login. A 10-second repeating task

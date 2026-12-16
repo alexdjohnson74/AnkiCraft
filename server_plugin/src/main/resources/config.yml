@@ -13,11 +13,11 @@ points:
   good: 1
   easy: 2
   # Max points one player can earn per real-world day. 0 = unlimited.
-  daily-cap: 400
+  daily-cap: 0
   # Only used when daily-cap is 0: a single batch counts at most this many
-  # answers. (With a daily cap, the cap is the protection against a modified
-  # add-on, and a large backlog from studying offline is accepted whole.)
-  max-batch-size: 200
+  # answers; the rest of that batch is lost. The add-on sends 100 at a time, but
+  # versions before 0.2.1 send a whole offline backlog at once, so keep this high.
+  max-batch-size: 2000
 
 delivery:
   # Where overflow goes when the inventory is full: drop at feet.
@@ -97,17 +97,48 @@ abilities:
 # ---------------------------------------------------------------------------
 rewards:
   # --- Ores -----------------------------------------------------------------
-  diamond: { type: item, category: "Ores", material: DIAMOND, display: "Diamond", cost: 15, max: 64 }
+  diamond: { type: item, category: "Ores", material: DIAMOND, display: "Diamond", cost: 30, max: 64 }
   coal: { type: item, category: "Ores", material: COAL, display: "Coal", cost: 5, max: 64 }
   copper: { type: item, category: "Ores", material: RAW_COPPER, display: "Raw Copper", cost: 5, max: 64 }
   iron: { type: item, category: "Ores", material: RAW_IRON, display: "Raw Iron", cost: 5, max: 64 }
   gold: { type: item, category: "Ores", material: RAW_GOLD, display: "Raw Gold", cost: 5, max: 64 }
   redstone: { type: item, category: "Ores", material: REDSTONE, display: "Redstone", cost: 5, max: 64 }
   lapis: { type: item, category: "Ores", material: LAPIS_LAZULI, display: "Lapis Lazuli", cost: 5, max: 64 }
-  quartz: { type: item, category: "Ores", material: QUARTZ, display: "Nether Quartz", cost: 5, max: 64 }
   amethyst: { type: item, category: "Ores", material: AMETHYST_SHARD, display: "Amethyst Shard", cost: 5, max: 64 }
   emerald: { type: item, category: "Ores", material: EMERALD, display: "Emerald", cost: 5, max: 64 }
   netherite: { type: item, category: "Ores", material: NETHERITE_INGOT, display: "Netherite Ingot", cost: 250, max: 16 }
+
+  # --- Building blocks that are a pain to gather, sold in bundles (cost is per bundle) ---
+  quartz_block: { type: item, category: "Building Blocks", material: QUARTZ_BLOCK, display: "Block of Quartz (16)", cost: 100, amount: 16, max: 16 }
+  smooth_quartz: { type: item, category: "Building Blocks", material: SMOOTH_QUARTZ, display: "Smooth Quartz (16)", cost: 100, amount: 16, max: 16 }
+  quartz_bricks: { type: item, category: "Building Blocks", material: QUARTZ_BRICKS, display: "Quartz Bricks (16)", cost: 100, amount: 16, max: 16 }
+  quartz_pillar: { type: item, category: "Building Blocks", material: QUARTZ_PILLAR, display: "Quartz Pillar (16)", cost: 100, amount: 16, max: 16 }
+  chiseled_quartz: { type: item, category: "Building Blocks", material: CHISELED_QUARTZ_BLOCK, display: "Chiseled Quartz (16)", cost: 100, amount: 16, max: 16 }
+  bricks: { type: item, category: "Building Blocks", material: BRICKS, display: "Bricks (32)", cost: 100, amount: 32, max: 16 }
+  terracotta: { type: item, category: "Building Blocks", material: TERRACOTTA, display: "Terracotta (32)", cost: 75, amount: 32, max: 16 }
+  white_concrete: { type: item, category: "Building Blocks", material: WHITE_CONCRETE, display: "White Concrete (32)", cost: 75, amount: 32, max: 16 }
+  calcite: { type: item, category: "Building Blocks", material: CALCITE, display: "Calcite (32)", cost: 75, amount: 32, max: 16 }
+  red_nether_bricks: { type: item, category: "Building Blocks", material: RED_NETHER_BRICKS, display: "Red Nether Bricks (32)", cost: 100, amount: 32, max: 16 }
+  prismarine: { type: item, category: "Building Blocks", material: PRISMARINE, display: "Prismarine (16)", cost: 75, amount: 16, max: 16 }
+  prismarine_bricks: { type: item, category: "Building Blocks", material: PRISMARINE_BRICKS, display: "Prismarine Bricks (16)", cost: 100, amount: 16, max: 16 }
+  dark_prismarine: { type: item, category: "Building Blocks", material: DARK_PRISMARINE, display: "Dark Prismarine (16)", cost: 100, amount: 16, max: 16 }
+  sea_lantern: { type: item, category: "Building Blocks", material: SEA_LANTERN, display: "Sea Lantern (16)", cost: 150, amount: 16, max: 16 }
+  glowstone: { type: item, category: "Building Blocks", material: GLOWSTONE, display: "Glowstone (16)", cost: 75, amount: 16, max: 16 }
+  shroomlight: { type: item, category: "Building Blocks", material: SHROOMLIGHT, display: "Shroomlight (16)", cost: 100, amount: 16, max: 16 }
+  end_stone_bricks: { type: item, category: "Building Blocks", material: END_STONE_BRICKS, display: "End Stone Bricks (32)", cost: 100, amount: 32, max: 16 }
+  purpur_block: { type: item, category: "Building Blocks", material: PURPUR_BLOCK, display: "Purpur Block (32)", cost: 150, amount: 32, max: 16 }
+  obsidian: { type: item, category: "Building Blocks", material: OBSIDIAN, display: "Obsidian (16)", cost: 100, amount: 16, max: 16 }
+  crying_obsidian: { type: item, category: "Building Blocks", material: CRYING_OBSIDIAN, display: "Crying Obsidian (16)", cost: 150, amount: 16, max: 16 }
+  blue_ice: { type: item, category: "Building Blocks", material: BLUE_ICE, display: "Blue Ice (16)", cost: 150, amount: 16, max: 16 }
+  mycelium: { type: item, category: "Building Blocks", material: MYCELIUM, display: "Mycelium (16)", cost: 100, amount: 16, max: 16 }
+
+  # --- Hard-to-find materials, sold in bundles (cost is per bundle) ---
+  slime_block: { type: item, category: "Hard-to-Find Materials", material: SLIME_BLOCK, display: "Slime Block (8)", cost: 150, amount: 8, max: 16 }
+  honey_block: { type: item, category: "Hard-to-Find Materials", material: HONEY_BLOCK, display: "Honey Block (8)", cost: 100, amount: 8, max: 16 }
+  sponge: { type: item, category: "Hard-to-Find Materials", material: SPONGE, display: "Sponge (4)", cost: 200, amount: 4, max: 16 }
+  ender_pearl: { type: item, category: "Hard-to-Find Materials", material: ENDER_PEARL, display: "Ender Pearl (8)", cost: 100, amount: 8, max: 16 }
+  blaze_rod: { type: item, category: "Hard-to-Find Materials", material: BLAZE_ROD, display: "Blaze Rod (8)", cost: 100, amount: 8, max: 16 }
+  ghast_tear: { type: item, category: "Hard-to-Find Materials", material: GHAST_TEAR, display: "Ghast Tear (2)", cost: 100, amount: 2, max: 16 }
 
   # --- Gear (things you can't craft) -------------------------------------------
   elytra: { type: item, category: "Gear", material: ELYTRA, display: "Elytra", cost: 2000, max: 1 }
@@ -254,51 +285,51 @@ rewards:
   trim_wayfinder: { type: item, category: "Armor Trims", material: WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wayfinder Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
   trim_wild: { type: item, category: "Armor Trims", material: WILD_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wild Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
 
-  # --- Dogs, 500 (one per biome variant) ------------------------------------------
-  wolf_pale: { type: pet, category: "Dogs", entity: WOLF, display: "Pale Wolf (taiga)", cost: 500, variant: PALE }
-  wolf_snowy: { type: pet, category: "Dogs", entity: WOLF, display: "Snowy Wolf (grove)", cost: 500, variant: SNOWY }
-  wolf_ashen: { type: pet, category: "Dogs", entity: WOLF, display: "Ashen Wolf (snowy taiga)", cost: 500, variant: ASHEN }
-  wolf_black: { type: pet, category: "Dogs", entity: WOLF, display: "Black Wolf (old growth pine)", cost: 500, variant: BLACK }
-  wolf_chestnut: { type: pet, category: "Dogs", entity: WOLF, display: "Chestnut Wolf (old growth spruce)", cost: 500, variant: CHESTNUT }
-  wolf_rusty: { type: pet, category: "Dogs", entity: WOLF, display: "Rusty Wolf (jungle)", cost: 500, variant: RUSTY }
-  wolf_spotted: { type: pet, category: "Dogs", entity: WOLF, display: "Spotted Wolf (savanna)", cost: 500, variant: SPOTTED }
-  wolf_striped: { type: pet, category: "Dogs", entity: WOLF, display: "Striped Wolf (badlands)", cost: 500, variant: STRIPED }
-  wolf_woods: { type: pet, category: "Dogs", entity: WOLF, display: "Woods Wolf (forest)", cost: 500, variant: WOODS }
+  # --- Dogs, 1000 (one per biome variant) ------------------------------------------
+  wolf_pale: { type: pet, category: "Dogs", entity: WOLF, display: "Pale Wolf (taiga)", cost: 1000, variant: PALE }
+  wolf_snowy: { type: pet, category: "Dogs", entity: WOLF, display: "Snowy Wolf (grove)", cost: 1000, variant: SNOWY }
+  wolf_ashen: { type: pet, category: "Dogs", entity: WOLF, display: "Ashen Wolf (snowy taiga)", cost: 1000, variant: ASHEN }
+  wolf_black: { type: pet, category: "Dogs", entity: WOLF, display: "Black Wolf (old growth pine)", cost: 1000, variant: BLACK }
+  wolf_chestnut: { type: pet, category: "Dogs", entity: WOLF, display: "Chestnut Wolf (old growth spruce)", cost: 1000, variant: CHESTNUT }
+  wolf_rusty: { type: pet, category: "Dogs", entity: WOLF, display: "Rusty Wolf (jungle)", cost: 1000, variant: RUSTY }
+  wolf_spotted: { type: pet, category: "Dogs", entity: WOLF, display: "Spotted Wolf (savanna)", cost: 1000, variant: SPOTTED }
+  wolf_striped: { type: pet, category: "Dogs", entity: WOLF, display: "Striped Wolf (badlands)", cost: 1000, variant: STRIPED }
+  wolf_woods: { type: pet, category: "Dogs", entity: WOLF, display: "Woods Wolf (forest)", cost: 1000, variant: WOODS }
 
-  # --- Cats, 250 -----------------------------------------------------------------
-  cat_tabby: { type: pet, category: "Cats", entity: CAT, display: "Tabby Cat", cost: 250, variant: TABBY }
-  cat_black: { type: pet, category: "Cats", entity: CAT, display: "Tuxedo Cat", cost: 250, variant: BLACK }
-  cat_red: { type: pet, category: "Cats", entity: CAT, display: "Ginger Cat", cost: 250, variant: RED }
-  cat_siamese: { type: pet, category: "Cats", entity: CAT, display: "Siamese Cat", cost: 250, variant: SIAMESE }
-  cat_british_shorthair: { type: pet, category: "Cats", entity: CAT, display: "British Shorthair Cat", cost: 250, variant: BRITISH_SHORTHAIR }
-  cat_calico: { type: pet, category: "Cats", entity: CAT, display: "Calico Cat", cost: 250, variant: CALICO }
-  cat_persian: { type: pet, category: "Cats", entity: CAT, display: "Persian Cat", cost: 250, variant: PERSIAN }
-  cat_ragdoll: { type: pet, category: "Cats", entity: CAT, display: "Ragdoll Cat", cost: 250, variant: RAGDOLL }
-  cat_white: { type: pet, category: "Cats", entity: CAT, display: "White Cat", cost: 250, variant: WHITE }
-  cat_jellie: { type: pet, category: "Cats", entity: CAT, display: "Jellie Cat", cost: 250, variant: JELLIE }
-  cat_all_black: { type: pet, category: "Cats", entity: CAT, display: "All-Black Cat", cost: 250, variant: ALL_BLACK }
+  # --- Cats, 500 -----------------------------------------------------------------
+  cat_tabby: { type: pet, category: "Cats", entity: CAT, display: "Tabby Cat", cost: 500, variant: TABBY }
+  cat_black: { type: pet, category: "Cats", entity: CAT, display: "Tuxedo Cat", cost: 500, variant: BLACK }
+  cat_red: { type: pet, category: "Cats", entity: CAT, display: "Ginger Cat", cost: 500, variant: RED }
+  cat_siamese: { type: pet, category: "Cats", entity: CAT, display: "Siamese Cat", cost: 500, variant: SIAMESE }
+  cat_british_shorthair: { type: pet, category: "Cats", entity: CAT, display: "British Shorthair Cat", cost: 500, variant: BRITISH_SHORTHAIR }
+  cat_calico: { type: pet, category: "Cats", entity: CAT, display: "Calico Cat", cost: 500, variant: CALICO }
+  cat_persian: { type: pet, category: "Cats", entity: CAT, display: "Persian Cat", cost: 500, variant: PERSIAN }
+  cat_ragdoll: { type: pet, category: "Cats", entity: CAT, display: "Ragdoll Cat", cost: 500, variant: RAGDOLL }
+  cat_white: { type: pet, category: "Cats", entity: CAT, display: "White Cat", cost: 500, variant: WHITE }
+  cat_jellie: { type: pet, category: "Cats", entity: CAT, display: "Jellie Cat", cost: 500, variant: JELLIE }
+  cat_all_black: { type: pet, category: "Cats", entity: CAT, display: "All-Black Cat", cost: 500, variant: ALL_BLACK }
 
-  # --- Other pets & mounts, 250 ------------------------------------------------
-  parrot_red_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Red Parrot", cost: 250, variant: RED_BLUE }
-  parrot_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Blue Parrot", cost: 250, variant: BLUE }
-  parrot_green: { type: pet, category: "Other Pets", entity: PARROT, display: "Green Parrot", cost: 250, variant: GREEN }
-  parrot_cyan: { type: pet, category: "Other Pets", entity: PARROT, display: "Cyan Parrot", cost: 250, variant: CYAN }
-  parrot_gray: { type: pet, category: "Other Pets", entity: PARROT, display: "Gray Parrot", cost: 250, variant: GRAY }
-  horse:          { type: pet, category: "Other Pets", entity: HORSE,          display: "Horse (saddled)",          cost: 250, saddled: true }
-  skeleton_horse: { type: pet, category: "Other Pets", entity: SKELETON_HORSE, display: "Skeleton Horse (saddled)", cost: 250, saddled: true }
-  donkey:         { type: pet, category: "Other Pets", entity: DONKEY,         display: "Donkey (saddled)",         cost: 250, saddled: true }
-  mule:           { type: pet, category: "Other Pets", entity: MULE,           display: "Mule (saddled)",           cost: 250, saddled: true }
-  camel:          { type: pet, category: "Other Pets", entity: CAMEL,          display: "Camel (saddled)",          cost: 250, saddled: true }
-  llama:          { type: pet, category: "Other Pets", entity: LLAMA,          display: "Llama",                    cost: 250 }
+  # --- Other pets & mounts, 500 ------------------------------------------------
+  parrot_red_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Red Parrot", cost: 500, variant: RED_BLUE }
+  parrot_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Blue Parrot", cost: 500, variant: BLUE }
+  parrot_green: { type: pet, category: "Other Pets", entity: PARROT, display: "Green Parrot", cost: 500, variant: GREEN }
+  parrot_cyan: { type: pet, category: "Other Pets", entity: PARROT, display: "Cyan Parrot", cost: 500, variant: CYAN }
+  parrot_gray: { type: pet, category: "Other Pets", entity: PARROT, display: "Gray Parrot", cost: 500, variant: GRAY }
+  horse:          { type: pet, category: "Other Pets", entity: HORSE,          display: "Horse (saddled)",          cost: 500, saddled: true }
+  skeleton_horse: { type: pet, category: "Other Pets", entity: SKELETON_HORSE, display: "Skeleton Horse (saddled)", cost: 500, saddled: true }
+  donkey:         { type: pet, category: "Other Pets", entity: DONKEY,         display: "Donkey (saddled)",         cost: 500, saddled: true }
+  mule:           { type: pet, category: "Other Pets", entity: MULE,           display: "Mule (saddled)",           cost: 500, saddled: true }
+  camel:          { type: pet, category: "Other Pets", entity: CAMEL,          display: "Camel (saddled)",          cost: 500, saddled: true }
+  llama:          { type: pet, category: "Other Pets", entity: LLAMA,          display: "Llama",                    cost: 500 }
 
-  # --- Legendary mounts, 1000 ------------------------------------------------------
+  # --- Legendary mounts, 2000 ------------------------------------------------------
   horse_max:
     type: pet
     category: "Legendary Mounts"
     entity: HORSE
     display: "Max-Stat Horse (speed, jump, health)"
     name: "<gold>{player}'s Steed"
-    cost: 1000
+    cost: 2000
     saddled: true
     attributes: { MOVEMENT_SPEED: 0.3375, JUMP_STRENGTH: 1.0, MAX_HEALTH: 30 }
   nautilus:
@@ -306,7 +337,7 @@ rewards:
     category: "Legendary Mounts"
     entity: NAUTILUS
     display: "Nautilus (saddled, delivered in water)"
-    cost: 1000
+    cost: 2000
     saddled: true
     needs-water: true
   zombie_nautilus:
@@ -314,7 +345,7 @@ rewards:
     category: "Legendary Mounts"
     entity: ZOMBIE_NAUTILUS
     display: "Zombie Nautilus (saddled, delivered in water)"
-    cost: 1000
+    cost: 2000
     saddled: true
     needs-water: true
     variant: TEMPERATE
@@ -323,7 +354,7 @@ rewards:
     category: "Legendary Mounts"
     entity: ZOMBIE_NAUTILUS
     display: "Warm Zombie Nautilus (saddled, delivered in water)"
-    cost: 1000
+    cost: 2000
     saddled: true
     needs-water: true
     variant: WARM
