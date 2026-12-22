@@ -18,7 +18,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Tiny JSON API for the Anki add-on. Runs on its own thread pool; only touches
@@ -29,6 +34,10 @@ import java.util.concurrent.Executors;
  *  GET  /api/v1/catalog                                   -> {ok, rewards[]}
  *  POST /api/v1/reviews  {username, token, batch_id, good, easy} -> {ok, balance, credited}
  *  POST /api/v1/claim    {username, token, reward_id, amount}    -> {ok, balance, pending[]}
+ *  POST /api/v1/bending/class {username, token, class}          -> {ok, balance, bending{}, message}
+ *
+ * With the AvatarBending plugin on the server, catalog and status each carry a
+ * `bending` object too (see BendingShop), and claim takes its `bending:` ids.
  */
 public final class HttpApi {
 
@@ -60,6 +69,7 @@ public final class HttpApi {
         server.createContext("/api/v1/catalog", ex -> handle(ex, "GET", this::catalogList));
         server.createContext("/api/v1/reviews", ex -> handle(ex, "POST", this::reviews));
         server.createContext("/api/v1/claim", ex -> handle(ex, "POST", this::claim));
+        server.createContext("/api/v1/bending/class", ex -> handle(ex, "POST", this::bendingClass));
         server.setExecutor(Executors.newFixedThreadPool(4, r -> {
             Thread t = new Thread(r, "AnkiCraft-http");
             t.setDaemon(true);
@@ -143,12 +153,30 @@ public final class HttpApi {
         return user;
     }
 
+    /**
+     * Runs something on the server thread and waits for the answer: these
+     * handlers run on the API's own threads, which must not touch the game.
+     */
+    private <T> T onServerThread(Callable<T> work) throws ApiException {
+        try {
+            return Bukkit.getScheduler().callSyncMethod(plugin, work).get(5, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof BendingShop.Refused refused) throw new ApiException(refused.status, refused.getMessage());
+            plugin.getLogger().warning("API error: " + e.getCause());
+            throw new ApiException(500, "Internal error");
+        } catch (TimeoutException | CancellationException e) {
+            throw new ApiException(503, "The Minecraft server is busy. Try again in a moment.");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException(503, "The Minecraft server is busy. Try again in a moment.");
+        }
+    }
+
     private void addPending(JsonObject out, String user) {
         List<Map<String, Object>> list = store.peekPending(user).stream().map(p -> {
-            RewardCatalog.Reward r = catalog.get(p.rewardId());
             Map<String, Object> m = new HashMap<>();
             m.put("reward_id", p.rewardId());
-            m.put("display", r == null ? p.rewardId() : r.display());
+            m.put("display", plugin.displayOf(p.rewardId()));
             m.put("amount", p.amount());
             return m;
         }).toList();
@@ -174,6 +202,29 @@ public final class HttpApi {
         JsonObject out = new JsonObject();
         out.addProperty("balance", store.balance(user));
         addPending(out, user);
+        addBending(out, user);
+        return out;
+    }
+
+    /** The player's bending class, when this server has a Bending tab. */
+    private void addBending(JsonObject out, String user) {
+        if (plugin.bending().catalog() == null) return;
+        try {
+            out.add("bending", onServerThread(() -> plugin.bending().status(user)));
+        } catch (ApiException e) {
+            // The balance still matters when the game is too busy to say; the add-on copes without this part.
+        }
+    }
+
+    private JsonObject bendingClass(JsonObject in) throws ApiException {
+        String user = auth(in);
+        String wanted = str(in, "class");
+        if (wanted == null) throw new ApiException(400, "Missing class");
+        String message = onServerThread(() -> plugin.bending().changeClass(user, wanted));
+        JsonObject out = new JsonObject();
+        out.addProperty("message", message);
+        out.addProperty("balance", store.balance(user));
+        addBending(out, user);
         return out;
     }
 
@@ -198,6 +249,8 @@ public final class HttpApi {
         out.add("rewards", GSON.toJsonTree(list));
         out.addProperty("points_good", catalog.pointsGood);
         out.addProperty("points_easy", catalog.pointsEasy);
+        JsonObject bending = plugin.bending().catalog();
+        if (bending != null) out.add("bending", bending);
         return out;
     }
 
@@ -233,9 +286,11 @@ public final class HttpApi {
 
     private JsonObject claim(JsonObject in) throws ApiException {
         String user = auth(in);
-        RewardCatalog.Reward r = catalog.get(str(in, "reward_id"));
-        if (r == null) throw new ApiException(400, "Unknown reward");
+        String rewardId = str(in, "reward_id");
         int amount = integer(in, "amount", 1);
+        if (BendingShop.isId(rewardId)) return claimBending(user, rewardId, amount);
+        RewardCatalog.Reward r = catalog.get(rewardId);
+        if (r == null) throw new ApiException(400, "Unknown reward");
         if (amount < 1 || amount > r.max()) throw new ApiException(400, "Amount must be 1–" + r.max());
         int cost = r.cost() * amount;
         // Reserve a one-of-a-kind item before charging, so two buyers cannot both get it.
@@ -246,6 +301,30 @@ public final class HttpApi {
             throw new ApiException(402, "Not enough points (need " + cost + ")");
         }
         store.addPending(user, r.id(), amount);
+        return purchased(user);
+    }
+
+    /** A scroll or a bending item: sold by BendingShop, queued and delivered like any other reward. */
+    private JsonObject claimBending(String user, String rewardId, int amount) throws ApiException {
+        if (!plugin.bending().available()) throw new ApiException(503, "Bending is not available on the server right now.");
+        BendingShop.Offer offer = plugin.bending().offer(rewardId);
+        if (offer == null) throw new ApiException(400, "Unknown reward");
+        if (amount < 1 || amount > offer.max()) throw new ApiException(400, "Amount must be 1–" + offer.max());
+        int cost = offer.cost() * amount;
+        // The add-on only offers what the buyer's class can use; the server holds to it too.
+        onServerThread(() -> { plugin.bending().checkClass(user, offer); return null; });
+        // Reserve a one-of-a-kind item before charging, so two buyers cannot both get it.
+        if (offer.unique() && !store.takeUnique(offer.id(), user))
+            throw new ApiException(409, "Only one exists and " + store.uniqueOwner(offer.id()) + " has it. It returns to the shop if it is lost.");
+        if (!store.debit(user, cost)) {
+            if (offer.unique()) store.releaseUnique(offer.id());
+            throw new ApiException(402, "Not enough points (need " + cost + ")");
+        }
+        store.addPending(user, offer.id(), amount);
+        return purchased(user);
+    }
+
+    private JsonObject purchased(String user) {
         // If they're online right now, hand it over immediately on the main thread.
         Bukkit.getScheduler().runTask(plugin, () -> {
             Player p = Bukkit.getPlayerExact(user);

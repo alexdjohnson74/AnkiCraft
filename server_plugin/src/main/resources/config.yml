@@ -25,29 +25,47 @@ delivery:
   # Ticks to wait after login before delivering (lets the world load).
   join-delay-ticks: 40
 
-# Tuning for item `abilities` (see the reward catalog notes below).
-abilities:
-  # sprint-speed: extra sprint speed as a fraction. 1.535 = +153.5%, which
-  # takes a sprinting player (5.6 blocks/s) to max horse speed (14.2 blocks/s).
-  sprint-speed-bonus: 1.535
-  # lightning: chance per melee hit (0-1) and bonus damage (2 = one heart).
-  lightning-chance: 0.3
-  lightning-damage: 6
-  # lightning, aimed: hold the item up (use button) with the crosshair on one
-  # creature for this many seconds to strike it, within this many blocks.
-  lightning-aim-seconds: 3
-  lightning-aim-range: 24
-  lightning-aim-damage: 10
-  # invisible: how long the wearer stays hidden from players after taking damage.
-  invisible-seconds: 30
-  # lifesteal: share of the damage dealt (after the target's armor) that heals
-  # the holder.
-  lifesteal-fraction: 0.5
-  # reflect (only while the shield is raised): every hit on the holder deals
-  # thorns-damage to the attacker; a blocked hit also sends back this share of
-  # its damage.
-  thorns-damage: 4
-  reflect-fraction: 0.5
+# The Bending tab of the shop. It needs the AvatarBending plugin on the same
+# server: every scroll that plugin has is put on sale by itself, so nothing is
+# listed here, only priced. Without AvatarBending there is no Bending tab.
+bending:
+  enabled: true
+  # The tab's name in the shop.
+  category: "Bending"
+  # A player picks air, earth, fire or water in the shop, and that is what they
+  # bend on the server. Their first pick is free; this is what changing it
+  # afterwards costs (0 = free).
+  class-change-cost: 0
+  # Being the Avatar: every element's scrolls work. There is only one Avatar on
+  # the server. The title is free again when its holder picks a single element
+  # in the shop, or an admin runs /bending avatar clear.
+  avatar-cost: 1000
+  # Price of one scroll, by its level. Not every ability comes in every level.
+  scrolls:
+    novice: 100
+    adept: 250
+    master: 500
+  # Most scrolls of one kind a player can buy in one go. There is no limit on
+  # how many they can own.
+  scroll-max: 16
+  # Single abilities, by their AvatarBending id (/bending list shows them):
+  #   fire_lightning: 1.5          every level costs 1.5 times the price above
+  #   air_flight: { novice: 400 }  this level costs exactly this
+  #   bloodbending: false          not sold
+  overrides: {}
+  # The other things AvatarBending makes. 0 = not sold.
+  items:
+    satchel: 100          # holds nine scrolls; carried in the off hand to bend
+    glider: 1500          # airbenders only: an elytra that never wears out, with an upward kick
+    sky_sailer: 2000      # airbenders only: a slower, steadier glider that shields its flier and mends them in flight
+    metalbending_gauntlets: 1500  # earthbenders only: worn; a master metalbender fires a grappling cable with the swap-hands key
+    # One of each of these exists on the server. Once bought it is off sale until
+    # that copy is destroyed (its holder dies, it despawns on the ground, it
+    # breaks); then it can be bought again. Admins: /ankicraft unique
+    sonam_staff: 2500     # Avatar Sonam's staff: fires spirit blasts
+    sonam_glider: 3000    # Avatar Sonam's glider: the fastest; speeds up friends nearby and catches their falls
+    meteor_sword: 2000    # blocks bending attacks while raised
+    throwing_knife: 1000  # thrown, and picked back up
 
 # ---------------------------------------------------------------------------
 # Reward catalog. id -> definition. Players see "display" grouped by "category".
@@ -68,21 +86,6 @@ abilities:
 #                dies (it gets Curse of Vanishing automatically), it despawns
 #                or burns on the ground, or it breaks. Admins: /ankicraft unique
 #                lists owners, /ankicraft release <id> puts one back on sale.
-#                abilities: [..] special powers, tuned under `abilities:` above:
-#                  invisible     helmet: mobs never target the wearer. Taking
-#                                damage hides them from players for a while
-#                  true-sight    main hand: still sees `invisible` players
-#                  sprint-speed  main hand: sprint at about max horse speed
-#                  skyborne      main hand: no fall damage, Jump Boost II
-#                  lightning     main hand: melee hits may call lightning;
-#                                hold it up aimed at a target to strike it
-#                  strength      main hand: holder has Strength II
-#                  lifesteal     main hand: melee hits heal the holder
-#                  reflect       shield, while raised: attackers take thorns
-#                                damage and part of each blocked hit
-#                  sea-blessing  main hand: Dolphin's Grace, Water Breathing,
-#                                Night Vision
-#                A trident's ATTACK_DAMAGE bonus also applies when thrown.
 #   type: pet    spawns `entity` next to the player, tamed & owned by them.
 #                optional: name ({player} is replaced), variant, saddled,
 #                baby, needs-water (held until the player stands in water),
@@ -108,37 +111,37 @@ rewards:
   emerald: { type: item, category: "Ores", material: EMERALD, display: "Emerald", cost: 5, max: 64 }
   netherite: { type: item, category: "Ores", material: NETHERITE_INGOT, display: "Netherite Ingot", cost: 250, max: 16 }
 
-  # --- Building blocks that are a pain to gather, sold in bundles (cost is per bundle) ---
-  quartz_block: { type: item, category: "Building Blocks", material: QUARTZ_BLOCK, display: "Block of Quartz (16)", cost: 100, amount: 16, max: 16 }
-  smooth_quartz: { type: item, category: "Building Blocks", material: SMOOTH_QUARTZ, display: "Smooth Quartz (16)", cost: 100, amount: 16, max: 16 }
-  quartz_bricks: { type: item, category: "Building Blocks", material: QUARTZ_BRICKS, display: "Quartz Bricks (16)", cost: 100, amount: 16, max: 16 }
-  quartz_pillar: { type: item, category: "Building Blocks", material: QUARTZ_PILLAR, display: "Quartz Pillar (16)", cost: 100, amount: 16, max: 16 }
-  chiseled_quartz: { type: item, category: "Building Blocks", material: CHISELED_QUARTZ_BLOCK, display: "Chiseled Quartz (16)", cost: 100, amount: 16, max: 16 }
-  bricks: { type: item, category: "Building Blocks", material: BRICKS, display: "Bricks (32)", cost: 100, amount: 32, max: 16 }
-  terracotta: { type: item, category: "Building Blocks", material: TERRACOTTA, display: "Terracotta (32)", cost: 75, amount: 32, max: 16 }
-  white_concrete: { type: item, category: "Building Blocks", material: WHITE_CONCRETE, display: "White Concrete (32)", cost: 75, amount: 32, max: 16 }
-  calcite: { type: item, category: "Building Blocks", material: CALCITE, display: "Calcite (32)", cost: 75, amount: 32, max: 16 }
-  red_nether_bricks: { type: item, category: "Building Blocks", material: RED_NETHER_BRICKS, display: "Red Nether Bricks (32)", cost: 100, amount: 32, max: 16 }
-  prismarine: { type: item, category: "Building Blocks", material: PRISMARINE, display: "Prismarine (16)", cost: 75, amount: 16, max: 16 }
-  prismarine_bricks: { type: item, category: "Building Blocks", material: PRISMARINE_BRICKS, display: "Prismarine Bricks (16)", cost: 100, amount: 16, max: 16 }
-  dark_prismarine: { type: item, category: "Building Blocks", material: DARK_PRISMARINE, display: "Dark Prismarine (16)", cost: 100, amount: 16, max: 16 }
-  sea_lantern: { type: item, category: "Building Blocks", material: SEA_LANTERN, display: "Sea Lantern (16)", cost: 150, amount: 16, max: 16 }
-  glowstone: { type: item, category: "Building Blocks", material: GLOWSTONE, display: "Glowstone (16)", cost: 75, amount: 16, max: 16 }
-  shroomlight: { type: item, category: "Building Blocks", material: SHROOMLIGHT, display: "Shroomlight (16)", cost: 100, amount: 16, max: 16 }
-  end_stone_bricks: { type: item, category: "Building Blocks", material: END_STONE_BRICKS, display: "End Stone Bricks (32)", cost: 100, amount: 32, max: 16 }
-  purpur_block: { type: item, category: "Building Blocks", material: PURPUR_BLOCK, display: "Purpur Block (32)", cost: 150, amount: 32, max: 16 }
-  obsidian: { type: item, category: "Building Blocks", material: OBSIDIAN, display: "Obsidian (16)", cost: 100, amount: 16, max: 16 }
-  crying_obsidian: { type: item, category: "Building Blocks", material: CRYING_OBSIDIAN, display: "Crying Obsidian (16)", cost: 150, amount: 16, max: 16 }
-  blue_ice: { type: item, category: "Building Blocks", material: BLUE_ICE, display: "Blue Ice (16)", cost: 150, amount: 16, max: 16 }
-  mycelium: { type: item, category: "Building Blocks", material: MYCELIUM, display: "Mycelium (16)", cost: 100, amount: 16, max: 16 }
+  # --- Blocks that are a pain to gather, sold in bundles (cost is per bundle) ---
+  quartz_block: { type: item, category: "Blocks", material: QUARTZ_BLOCK, display: "Block of Quartz (16)", cost: 100, amount: 16, max: 16 }
+  smooth_quartz: { type: item, category: "Blocks", material: SMOOTH_QUARTZ, display: "Smooth Quartz (16)", cost: 100, amount: 16, max: 16 }
+  quartz_bricks: { type: item, category: "Blocks", material: QUARTZ_BRICKS, display: "Quartz Bricks (16)", cost: 100, amount: 16, max: 16 }
+  quartz_pillar: { type: item, category: "Blocks", material: QUARTZ_PILLAR, display: "Quartz Pillar (16)", cost: 100, amount: 16, max: 16 }
+  chiseled_quartz: { type: item, category: "Blocks", material: CHISELED_QUARTZ_BLOCK, display: "Chiseled Quartz (16)", cost: 100, amount: 16, max: 16 }
+  bricks: { type: item, category: "Blocks", material: BRICKS, display: "Bricks (32)", cost: 100, amount: 32, max: 16 }
+  terracotta: { type: item, category: "Blocks", material: TERRACOTTA, display: "Terracotta (32)", cost: 75, amount: 32, max: 16 }
+  white_concrete: { type: item, category: "Blocks", material: WHITE_CONCRETE, display: "White Concrete (32)", cost: 75, amount: 32, max: 16 }
+  calcite: { type: item, category: "Blocks", material: CALCITE, display: "Calcite (32)", cost: 75, amount: 32, max: 16 }
+  red_nether_bricks: { type: item, category: "Blocks", material: RED_NETHER_BRICKS, display: "Red Nether Bricks (32)", cost: 100, amount: 32, max: 16 }
+  prismarine: { type: item, category: "Blocks", material: PRISMARINE, display: "Prismarine (16)", cost: 75, amount: 16, max: 16 }
+  prismarine_bricks: { type: item, category: "Blocks", material: PRISMARINE_BRICKS, display: "Prismarine Bricks (16)", cost: 100, amount: 16, max: 16 }
+  dark_prismarine: { type: item, category: "Blocks", material: DARK_PRISMARINE, display: "Dark Prismarine (16)", cost: 100, amount: 16, max: 16 }
+  sea_lantern: { type: item, category: "Blocks", material: SEA_LANTERN, display: "Sea Lantern (16)", cost: 150, amount: 16, max: 16 }
+  glowstone: { type: item, category: "Blocks", material: GLOWSTONE, display: "Glowstone (16)", cost: 75, amount: 16, max: 16 }
+  shroomlight: { type: item, category: "Blocks", material: SHROOMLIGHT, display: "Shroomlight (16)", cost: 100, amount: 16, max: 16 }
+  end_stone_bricks: { type: item, category: "Blocks", material: END_STONE_BRICKS, display: "End Stone Bricks (32)", cost: 100, amount: 32, max: 16 }
+  purpur_block: { type: item, category: "Blocks", material: PURPUR_BLOCK, display: "Purpur Block (32)", cost: 150, amount: 32, max: 16 }
+  obsidian: { type: item, category: "Blocks", material: OBSIDIAN, display: "Obsidian (16)", cost: 100, amount: 16, max: 16 }
+  crying_obsidian: { type: item, category: "Blocks", material: CRYING_OBSIDIAN, display: "Crying Obsidian (16)", cost: 150, amount: 16, max: 16 }
+  blue_ice: { type: item, category: "Blocks", material: BLUE_ICE, display: "Blue Ice (16)", cost: 150, amount: 16, max: 16 }
+  mycelium: { type: item, category: "Blocks", material: MYCELIUM, display: "Mycelium (16)", cost: 100, amount: 16, max: 16 }
 
-  # --- Hard-to-find materials, sold in bundles (cost is per bundle) ---
-  slime_block: { type: item, category: "Hard-to-Find Materials", material: SLIME_BLOCK, display: "Slime Block (8)", cost: 150, amount: 8, max: 16 }
-  honey_block: { type: item, category: "Hard-to-Find Materials", material: HONEY_BLOCK, display: "Honey Block (8)", cost: 100, amount: 8, max: 16 }
-  sponge: { type: item, category: "Hard-to-Find Materials", material: SPONGE, display: "Sponge (4)", cost: 200, amount: 4, max: 16 }
-  ender_pearl: { type: item, category: "Hard-to-Find Materials", material: ENDER_PEARL, display: "Ender Pearl (8)", cost: 100, amount: 8, max: 16 }
-  blaze_rod: { type: item, category: "Hard-to-Find Materials", material: BLAZE_ROD, display: "Blaze Rod (8)", cost: 100, amount: 8, max: 16 }
-  ghast_tear: { type: item, category: "Hard-to-Find Materials", material: GHAST_TEAR, display: "Ghast Tear (2)", cost: 100, amount: 2, max: 16 }
+  # --- Materials that are hard to find, sold in bundles (cost is per bundle) ---
+  slime_block: { type: item, category: "Materials", material: SLIME_BLOCK, display: "Slime Block (8)", cost: 150, amount: 8, max: 16 }
+  honey_block: { type: item, category: "Materials", material: HONEY_BLOCK, display: "Honey Block (8)", cost: 100, amount: 8, max: 16 }
+  sponge: { type: item, category: "Materials", material: SPONGE, display: "Sponge (4)", cost: 200, amount: 4, max: 16 }
+  ender_pearl: { type: item, category: "Materials", material: ENDER_PEARL, display: "Ender Pearl (8)", cost: 100, amount: 8, max: 16 }
+  blaze_rod: { type: item, category: "Materials", material: BLAZE_ROD, display: "Blaze Rod (8)", cost: 100, amount: 8, max: 16 }
+  ghast_tear: { type: item, category: "Materials", material: GHAST_TEAR, display: "Ghast Tear (2)", cost: 100, amount: 2, max: 16 }
 
   # --- Gear (things you can't craft) -------------------------------------------
   elytra: { type: item, category: "Gear", material: ELYTRA, display: "Elytra", cost: 2000, max: 1 }
@@ -150,140 +153,68 @@ rewards:
   nether_star: { type: item, category: "Gear", material: NETHER_STAR, display: "Nether Star", cost: 2000, max: 4 }
   shulker_shells: { type: item, category: "Gear", material: SHULKER_SHELL, display: "Shulker Shells (pair, makes 1 box)", cost: 500, amount: 2, max: 4 }
 
-  # --- Legendary gear: one of each on the server; lost on death (see `unique`) ---
-  ares_sword:
-    type: item
-    category: "Legendary Gear"
-    material: NETHERITE_SWORD
-    display: "Ares's Sword (heals you for half the damage dealt, Strength II, +4 damage, fully enchanted)"
-    name: "<red>Ares's Sword"
-    lore: ["<gray>Grants Strength II while held.", "<gray>Heals you for half the damage it deals."]
-    unique: true
-    cost: 5000
-    attributes: { ATTACK_DAMAGE: 4 }
-    abilities: [strength, lifesteal]
-    enchants: { SHARPNESS: max, LOOTING: max, SWEEPING_EDGE: max, FIRE_ASPECT: max, KNOCKBACK: max, UNBREAKING: max, MENDING: max }
-  zeus_spear:
-    type: item
-    category: "Legendary Gear"
-    material: NETHERITE_SPEAR
-    display: "Zeus's Spear (lightning, horse-speed sprint, no fall damage, fully enchanted)"
-    name: "<yellow>Zeus's Spear"
-    lore: ["<gray>Hits may call lightning. Hold it up and keep", "<gray>aim on a target to strike it from afar.", "<gray>Sprint like the wind, leap high, never take fall damage."]
-    unique: true
-    cost: 8000
-    attributes: { ATTACK_DAMAGE: 4 }
-    abilities: [sprint-speed, skyborne, lightning]
-    enchants: { SHARPNESS: max, LUNGE: max, LOOTING: max, FIRE_ASPECT: max, KNOCKBACK: max, UNBREAKING: max, MENDING: max }
-  poseidon_trident:
-    type: item
-    category: "Legendary Gear"
-    material: TRIDENT
-    display: "Poseidon's Trident (+10 damage melee and thrown, fast strikes, sea powers, fully enchanted)"
-    name: "<aqua>Poseidon's Trident"
-    lore: ["<gray>While held: Dolphin's Grace,", "<gray>Water Breathing and Night Vision.", "<gray>Strikes just as hard when thrown."]
-    unique: true
-    cost: 6000
-    attributes: { ATTACK_DAMAGE: 10, ATTACK_SPEED: 0.5 }
-    abilities: [sea-blessing]
-    enchants: { SHARPNESS: max, IMPALING: max, LOYALTY: max, CHANNELING: max, UNBREAKING: max, MENDING: max }
-  artemis_bow:
-    type: item
-    category: "Legendary Gear"
-    material: BOW
-    display: "Artemis's Bow (Power X, sees the Helm of Darkness wearer, fully enchanted)"
-    name: "<gold>Artemis's Bow"
-    lore: ["<gray>The quiver never empties.", "<gray>In hand, nothing hides from the hunter."]
-    abilities: [true-sight]
-    unique: true
-    cost: 6000
-    enchants: { POWER: 10, PUNCH: max, FLAME: max, INFINITY: max, UNBREAKING: max }
-  helm_of_darkness:
-    type: item
-    category: "Legendary Gear"
-    material: NETHERITE_HELMET
-    display: "Helm of Darkness (mobs ignore you; vanish for 30s when hurt)"
-    name: "<dark_purple>Helm of Darkness"
-    lore: ["<gray>No mob will hunt you.", "<gray>When hurt, you vanish for 30 seconds."]
-    unique: true
-    cost: 8000
-    abilities: [invisible]
-    enchants: { PROTECTION: max, UNBREAKING: max, MENDING: max }
-  aegis:
-    type: item
-    category: "Legendary Gear"
-    material: SHIELD
-    display: "Aegis (raised: thorns + reflects half of blocked damage)"
-    name: "<gold>Aegis"
-    lore: ["<gray>While raised, attackers are hurt and", "<gray>blocked hits send half their damage back."]
-    unique: true
-    cost: 4000
-    attributes: { ARMOR: 4, KNOCKBACK_RESISTANCE: 0.5 }
-    abilities: [reflect]
-    enchants: { UNBREAKING: max, MENDING: max }
-
   # --- Max-level enchanted books, 1000 each -------------------------------------
-  book_mending: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Mending", cost: 1000, enchants: { MENDING: max } }
-  book_unbreaking: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Unbreaking III", cost: 1000, enchants: { UNBREAKING: max } }
-  book_protection: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Protection IV", cost: 1000, enchants: { PROTECTION: max } }
-  book_fire_protection: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Fire Protection IV", cost: 1000, enchants: { FIRE_PROTECTION: max } }
-  book_blast_protection: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Blast Protection IV", cost: 1000, enchants: { BLAST_PROTECTION: max } }
-  book_projectile_protection: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Projectile Protection IV", cost: 1000, enchants: { PROJECTILE_PROTECTION: max } }
-  book_feather_falling: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Feather Falling IV", cost: 1000, enchants: { FEATHER_FALLING: max } }
-  book_respiration: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Respiration III", cost: 1000, enchants: { RESPIRATION: max } }
-  book_aqua_affinity: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Aqua Affinity", cost: 1000, enchants: { AQUA_AFFINITY: max } }
-  book_thorns: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Thorns III", cost: 1000, enchants: { THORNS: max } }
-  book_depth_strider: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Depth Strider III", cost: 1000, enchants: { DEPTH_STRIDER: max } }
-  book_frost_walker: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Frost Walker II", cost: 1000, enchants: { FROST_WALKER: max } }
-  book_soul_speed: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Soul Speed III", cost: 1000, enchants: { SOUL_SPEED: max } }
-  book_swift_sneak: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Swift Sneak III", cost: 1000, enchants: { SWIFT_SNEAK: max } }
-  book_sharpness: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Sharpness V", cost: 1000, enchants: { SHARPNESS: max } }
-  book_smite: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Smite V", cost: 1000, enchants: { SMITE: max } }
-  book_bane_of_arthropods: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Bane of Arthropods V", cost: 1000, enchants: { BANE_OF_ARTHROPODS: max } }
-  book_knockback: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Knockback II", cost: 1000, enchants: { KNOCKBACK: max } }
-  book_fire_aspect: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Fire Aspect II", cost: 1000, enchants: { FIRE_ASPECT: max } }
-  book_looting: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Looting III", cost: 1000, enchants: { LOOTING: max } }
-  book_sweeping_edge: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Sweeping Edge III", cost: 1000, enchants: { SWEEPING_EDGE: max } }
-  book_efficiency: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Efficiency V", cost: 1000, enchants: { EFFICIENCY: max } }
-  book_silk_touch: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Silk Touch", cost: 1000, enchants: { SILK_TOUCH: max } }
-  book_fortune: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Fortune III", cost: 1000, enchants: { FORTUNE: max } }
-  book_power: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Power V", cost: 1000, enchants: { POWER: max } }
-  book_punch: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Punch II", cost: 1000, enchants: { PUNCH: max } }
-  book_flame: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Flame", cost: 1000, enchants: { FLAME: max } }
-  book_infinity: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Infinity", cost: 1000, enchants: { INFINITY: max } }
-  book_luck_of_the_sea: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Luck of the Sea III", cost: 1000, enchants: { LUCK_OF_THE_SEA: max } }
-  book_lure: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Lure III", cost: 1000, enchants: { LURE: max } }
-  book_loyalty: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Loyalty III", cost: 1000, enchants: { LOYALTY: max } }
-  book_impaling: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Impaling V", cost: 1000, enchants: { IMPALING: max } }
-  book_riptide: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Riptide III", cost: 1000, enchants: { RIPTIDE: max } }
-  book_channeling: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Channeling", cost: 1000, enchants: { CHANNELING: max } }
-  book_multishot: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Multishot", cost: 1000, enchants: { MULTISHOT: max } }
-  book_quick_charge: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Quick Charge III", cost: 1000, enchants: { QUICK_CHARGE: max } }
-  book_piercing: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Piercing IV", cost: 1000, enchants: { PIERCING: max } }
-  book_density: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Density V", cost: 1000, enchants: { DENSITY: max } }
-  book_breach: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Breach IV", cost: 1000, enchants: { BREACH: max } }
-  book_wind_burst: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Wind Burst III", cost: 1000, enchants: { WIND_BURST: max } }
-  book_lunge: { type: item, category: "Enchanted Books", material: ENCHANTED_BOOK, display: "Book: Lunge (max)", cost: 1000, enchants: { LUNGE: max } }
+  book_mending: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Mending", cost: 1000, enchants: { MENDING: max } }
+  book_unbreaking: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Unbreaking III", cost: 1000, enchants: { UNBREAKING: max } }
+  book_protection: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Protection IV", cost: 1000, enchants: { PROTECTION: max } }
+  book_fire_protection: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Fire Protection IV", cost: 1000, enchants: { FIRE_PROTECTION: max } }
+  book_blast_protection: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Blast Protection IV", cost: 1000, enchants: { BLAST_PROTECTION: max } }
+  book_projectile_protection: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Projectile Protection IV", cost: 1000, enchants: { PROJECTILE_PROTECTION: max } }
+  book_feather_falling: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Feather Falling IV", cost: 1000, enchants: { FEATHER_FALLING: max } }
+  book_respiration: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Respiration III", cost: 1000, enchants: { RESPIRATION: max } }
+  book_aqua_affinity: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Aqua Affinity", cost: 1000, enchants: { AQUA_AFFINITY: max } }
+  book_thorns: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Thorns III", cost: 1000, enchants: { THORNS: max } }
+  book_depth_strider: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Depth Strider III", cost: 1000, enchants: { DEPTH_STRIDER: max } }
+  book_frost_walker: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Frost Walker II", cost: 1000, enchants: { FROST_WALKER: max } }
+  book_soul_speed: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Soul Speed III", cost: 1000, enchants: { SOUL_SPEED: max } }
+  book_swift_sneak: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Swift Sneak III", cost: 1000, enchants: { SWIFT_SNEAK: max } }
+  book_sharpness: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Sharpness V", cost: 1000, enchants: { SHARPNESS: max } }
+  book_smite: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Smite V", cost: 1000, enchants: { SMITE: max } }
+  book_bane_of_arthropods: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Bane of Arthropods V", cost: 1000, enchants: { BANE_OF_ARTHROPODS: max } }
+  book_knockback: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Knockback II", cost: 1000, enchants: { KNOCKBACK: max } }
+  book_fire_aspect: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Fire Aspect II", cost: 1000, enchants: { FIRE_ASPECT: max } }
+  book_looting: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Looting III", cost: 1000, enchants: { LOOTING: max } }
+  book_sweeping_edge: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Sweeping Edge III", cost: 1000, enchants: { SWEEPING_EDGE: max } }
+  book_efficiency: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Efficiency V", cost: 1000, enchants: { EFFICIENCY: max } }
+  book_silk_touch: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Silk Touch", cost: 1000, enchants: { SILK_TOUCH: max } }
+  book_fortune: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Fortune III", cost: 1000, enchants: { FORTUNE: max } }
+  book_power: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Power V", cost: 1000, enchants: { POWER: max } }
+  book_punch: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Punch II", cost: 1000, enchants: { PUNCH: max } }
+  book_flame: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Flame", cost: 1000, enchants: { FLAME: max } }
+  book_infinity: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Infinity", cost: 1000, enchants: { INFINITY: max } }
+  book_luck_of_the_sea: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Luck of the Sea III", cost: 1000, enchants: { LUCK_OF_THE_SEA: max } }
+  book_lure: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Lure III", cost: 1000, enchants: { LURE: max } }
+  book_loyalty: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Loyalty III", cost: 1000, enchants: { LOYALTY: max } }
+  book_impaling: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Impaling V", cost: 1000, enchants: { IMPALING: max } }
+  book_riptide: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Riptide III", cost: 1000, enchants: { RIPTIDE: max } }
+  book_channeling: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Channeling", cost: 1000, enchants: { CHANNELING: max } }
+  book_multishot: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Multishot", cost: 1000, enchants: { MULTISHOT: max } }
+  book_quick_charge: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Quick Charge III", cost: 1000, enchants: { QUICK_CHARGE: max } }
+  book_piercing: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Piercing IV", cost: 1000, enchants: { PIERCING: max } }
+  book_density: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Density V", cost: 1000, enchants: { DENSITY: max } }
+  book_breach: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Breach IV", cost: 1000, enchants: { BREACH: max } }
+  book_wind_burst: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Wind Burst III", cost: 1000, enchants: { WIND_BURST: max } }
+  book_lunge: { type: item, category: "Books", material: ENCHANTED_BOOK, display: "Book: Lunge (max)", cost: 1000, enchants: { LUNGE: max } }
 
   # --- Armor trims: a set of 4 templates (one per armor piece), 2000 -------------
-  trim_bolt: { type: item, category: "Armor Trims", material: BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Bolt Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_coast: { type: item, category: "Armor Trims", material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Coast Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_dune: { type: item, category: "Armor Trims", material: DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Dune Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_eye: { type: item, category: "Armor Trims", material: EYE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Eye Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_flow: { type: item, category: "Armor Trims", material: FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Flow Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_host: { type: item, category: "Armor Trims", material: HOST_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Host Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_raiser: { type: item, category: "Armor Trims", material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Raiser Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_rib: { type: item, category: "Armor Trims", material: RIB_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Rib Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_sentry: { type: item, category: "Armor Trims", material: SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Sentry Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_shaper: { type: item, category: "Armor Trims", material: SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Shaper Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_silence: { type: item, category: "Armor Trims", material: SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Silence Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_snout: { type: item, category: "Armor Trims", material: SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Snout Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_spire: { type: item, category: "Armor Trims", material: SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Spire Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_tide: { type: item, category: "Armor Trims", material: TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Tide Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_vex: { type: item, category: "Armor Trims", material: VEX_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Vex Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_ward: { type: item, category: "Armor Trims", material: WARD_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Ward Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_wayfinder: { type: item, category: "Armor Trims", material: WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wayfinder Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
-  trim_wild: { type: item, category: "Armor Trims", material: WILD_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wild Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_bolt: { type: item, category: "Trims", material: BOLT_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Bolt Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_coast: { type: item, category: "Trims", material: COAST_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Coast Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_dune: { type: item, category: "Trims", material: DUNE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Dune Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_eye: { type: item, category: "Trims", material: EYE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Eye Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_flow: { type: item, category: "Trims", material: FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Flow Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_host: { type: item, category: "Trims", material: HOST_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Host Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_raiser: { type: item, category: "Trims", material: RAISER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Raiser Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_rib: { type: item, category: "Trims", material: RIB_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Rib Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_sentry: { type: item, category: "Trims", material: SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Sentry Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_shaper: { type: item, category: "Trims", material: SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Shaper Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_silence: { type: item, category: "Trims", material: SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Silence Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_snout: { type: item, category: "Trims", material: SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Snout Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_spire: { type: item, category: "Trims", material: SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Spire Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_tide: { type: item, category: "Trims", material: TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Tide Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_vex: { type: item, category: "Trims", material: VEX_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Vex Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_ward: { type: item, category: "Trims", material: WARD_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Ward Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_wayfinder: { type: item, category: "Trims", material: WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wayfinder Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
+  trim_wild: { type: item, category: "Trims", material: WILD_ARMOR_TRIM_SMITHING_TEMPLATE, display: "Wild Armor Trim (set of 4)", cost: 2000, amount: 4, max: 1 }
 
   # --- Dogs, 1000 (one per biome variant) ------------------------------------------
   wolf_pale: { type: pet, category: "Dogs", entity: WOLF, display: "Pale Wolf (taiga)", cost: 1000, variant: PALE }
@@ -309,23 +240,23 @@ rewards:
   cat_jellie: { type: pet, category: "Cats", entity: CAT, display: "Jellie Cat", cost: 500, variant: JELLIE }
   cat_all_black: { type: pet, category: "Cats", entity: CAT, display: "All-Black Cat", cost: 500, variant: ALL_BLACK }
 
-  # --- Other pets & mounts, 500 ------------------------------------------------
-  parrot_red_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Red Parrot", cost: 500, variant: RED_BLUE }
-  parrot_blue: { type: pet, category: "Other Pets", entity: PARROT, display: "Blue Parrot", cost: 500, variant: BLUE }
-  parrot_green: { type: pet, category: "Other Pets", entity: PARROT, display: "Green Parrot", cost: 500, variant: GREEN }
-  parrot_cyan: { type: pet, category: "Other Pets", entity: PARROT, display: "Cyan Parrot", cost: 500, variant: CYAN }
-  parrot_gray: { type: pet, category: "Other Pets", entity: PARROT, display: "Gray Parrot", cost: 500, variant: GRAY }
-  horse:          { type: pet, category: "Other Pets", entity: HORSE,          display: "Horse (saddled)",          cost: 500, saddled: true }
-  skeleton_horse: { type: pet, category: "Other Pets", entity: SKELETON_HORSE, display: "Skeleton Horse (saddled)", cost: 500, saddled: true }
-  donkey:         { type: pet, category: "Other Pets", entity: DONKEY,         display: "Donkey (saddled)",         cost: 500, saddled: true }
-  mule:           { type: pet, category: "Other Pets", entity: MULE,           display: "Mule (saddled)",           cost: 500, saddled: true }
-  camel:          { type: pet, category: "Other Pets", entity: CAMEL,          display: "Camel (saddled)",          cost: 500, saddled: true }
-  llama:          { type: pet, category: "Other Pets", entity: LLAMA,          display: "Llama",                    cost: 500 }
+  # --- Parrots and mounts, 500 ---------------------------------------------------
+  parrot_red_blue: { type: pet, category: "Parrots", entity: PARROT, display: "Red Parrot", cost: 500, variant: RED_BLUE }
+  parrot_blue: { type: pet, category: "Parrots", entity: PARROT, display: "Blue Parrot", cost: 500, variant: BLUE }
+  parrot_green: { type: pet, category: "Parrots", entity: PARROT, display: "Green Parrot", cost: 500, variant: GREEN }
+  parrot_cyan: { type: pet, category: "Parrots", entity: PARROT, display: "Cyan Parrot", cost: 500, variant: CYAN }
+  parrot_gray: { type: pet, category: "Parrots", entity: PARROT, display: "Gray Parrot", cost: 500, variant: GRAY }
+  horse:          { type: pet, category: "Mounts", entity: HORSE,          display: "Horse (saddled)",          cost: 500, saddled: true }
+  skeleton_horse: { type: pet, category: "Mounts", entity: SKELETON_HORSE, display: "Skeleton Horse (saddled)", cost: 500, saddled: true }
+  donkey:         { type: pet, category: "Mounts", entity: DONKEY,         display: "Donkey (saddled)",         cost: 500, saddled: true }
+  mule:           { type: pet, category: "Mounts", entity: MULE,           display: "Mule (saddled)",           cost: 500, saddled: true }
+  camel:          { type: pet, category: "Mounts", entity: CAMEL,          display: "Camel (saddled)",          cost: 500, saddled: true }
+  llama:          { type: pet, category: "Mounts", entity: LLAMA,          display: "Llama",                    cost: 500 }
 
-  # --- Legendary mounts, 2000 ------------------------------------------------------
+  # --- The best mounts, 2000 -------------------------------------------------------
   horse_max:
     type: pet
-    category: "Legendary Mounts"
+    category: "Mounts"
     entity: HORSE
     display: "Max-Stat Horse (speed, jump, health)"
     name: "<gold>{player}'s Steed"
@@ -334,7 +265,7 @@ rewards:
     attributes: { MOVEMENT_SPEED: 0.3375, JUMP_STRENGTH: 1.0, MAX_HEALTH: 30 }
   nautilus:
     type: pet
-    category: "Legendary Mounts"
+    category: "Mounts"
     entity: NAUTILUS
     display: "Nautilus (saddled, delivered in water)"
     cost: 2000
@@ -342,7 +273,7 @@ rewards:
     needs-water: true
   zombie_nautilus:
     type: pet
-    category: "Legendary Mounts"
+    category: "Mounts"
     entity: ZOMBIE_NAUTILUS
     display: "Zombie Nautilus (saddled, delivered in water)"
     cost: 2000
@@ -351,7 +282,7 @@ rewards:
     variant: TEMPERATE
   zombie_nautilus_warm:
     type: pet
-    category: "Legendary Mounts"
+    category: "Mounts"
     entity: ZOMBIE_NAUTILUS
     display: "Warm Zombie Nautilus (saddled, delivered in water)"
     cost: 2000

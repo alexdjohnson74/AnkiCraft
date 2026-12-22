@@ -40,6 +40,15 @@
    which POSTs `/api/v1/reviews` in a background thread. On failure the counts
    stay local and the same batch id is reused next time.
 3. The Shop window (AnkiCraft menu) calls `/status` and `/catalog`, then `/claim`.
+4. If the catalog has a `bending` part, the Shop adds the Bending tab
+   (`bending.py`). Everything on it comes from the server: the elements and
+   their colours, the classes, the abilities with a price for each level, who
+   the Avatar is. Picking a class is `POST /bending/class`; buying a scroll is
+   an ordinary `/claim` of an id like `bending:scroll:air_gust:master`. The
+   tab shows an introduction once per account (remembered in
+   `user_files/seen.json`, apart from `state.json` and the config), then the
+   element choice, then the player's own element shop, where it opens from
+   then on.
 
 ## Plugin flow
 
@@ -57,6 +66,33 @@
 
 All state is in `plugins/AnkiCraft/data.yml`, saved every minute if dirty and
 on shutdown.
+
+## Bending (optional)
+
+The Bending tab sells what another plugin, AvatarBending, makes: ability
+scrolls, the scroll satchel, the gliders and its other items. AnkiCraft is built without it and
+runs without it; the tab is simply absent then.
+
+* **No shared code.** AvatarBending exposes one object (`BendingApi`) that
+  speaks only in plain Java and Bukkit types. `BendingBridge` calls it by
+  reflection, so neither plugin needs the other to compile, and
+  `softdepend: [AvatarBending]` makes it load first when it is there.
+* **AvatarBending decides what exists, AnkiCraft decides what it costs.**
+  `BendingShop` asks for the list of elements, levels and abilities, prices
+  them from the `bending:` section of `config.yml`, and serves the result as
+  the `bending` part of `/catalog`. It asks again every 10 seconds, so either
+  plugin can be reloaded without the other.
+* **Class.** A player's element lives on the player, in AvatarBending. A choice
+  made in the shop is applied at once if they are online; otherwise it is kept
+  in `data.yml` and applied when they next join, just before deliveries.
+* **The Avatar.** AvatarBending keeps who the Avatar is (one player, by UUID)
+  in its own `avatar.yml`, so there is one answer to "who is it" and it can be
+  given to someone who is offline. `BendingShop` checks for a holder, takes the
+  points, asks AvatarBending to record the player, and gives the points back if
+  that is refused. Picking a single element again releases the title.
+* **Delivery.** Bending purchases wait in the same queue as everything else.
+  The item is built by AvatarBending when it is handed over; if AvatarBending
+  is not running at that moment the purchase stays queued.
 
 ## Why HTTP and not RCON
 

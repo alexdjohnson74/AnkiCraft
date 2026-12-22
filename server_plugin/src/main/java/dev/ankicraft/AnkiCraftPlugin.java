@@ -8,7 +8,7 @@ public final class AnkiCraftPlugin extends JavaPlugin {
     private RewardCatalog catalog;
     private HttpApi api;
     private Delivery delivery;
-    private Abilities abilities;
+    private BendingShop bending;
 
     @Override
     public void onEnable() {
@@ -16,16 +16,16 @@ public final class AnkiCraftPlugin extends JavaPlugin {
         store = new DataStore(this);
         store.load();
         catalog = RewardCatalog.fromConfig(getConfig(), getLogger());
-        abilities = new Abilities(this);
-        abilities.start();
-        delivery = new Delivery(this, store, catalog, abilities.abilityKey());
+        bending = new BendingShop(this, store);
+        bending.start();
+        delivery = new Delivery(this, store, catalog, bending);
         delivery.startPeriodicCheck();
         new UniqueItems(this, store).start();
 
         getServer().getPluginManager().registerEvents(new JoinListener(this, delivery), this);
         var cmd = getCommand("ankicraft");
         if (cmd != null) {
-            var handler = new AnkiCommand(this, store, catalog);
+            var handler = new AnkiCommand(this, store);
             cmd.setExecutor(handler);
             cmd.setTabCompleter(handler);
         }
@@ -41,7 +41,6 @@ public final class AnkiCraftPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (api != null) api.stop();
-        if (abilities != null) abilities.stop();
         if (store != null) store.save();
     }
 
@@ -50,8 +49,17 @@ public final class AnkiCraftPlugin extends JavaPlugin {
         catalog = RewardCatalog.fromConfig(getConfig(), getLogger());
         delivery.setCatalog(catalog);
         api.setCatalog(catalog);
+        bending.refresh();
     }
 
     public Delivery delivery() { return delivery; }
     public RewardCatalog catalog() { return catalog; }
+    public BendingShop bending() { return bending; }
+
+    /** What to call a queued reward when talking to a player: its shop name, or failing that its id. */
+    public String displayOf(String rewardId) {
+        if (BendingShop.isId(rewardId)) return bending.displayOf(rewardId);
+        RewardCatalog.Reward r = catalog.get(rewardId);
+        return r == null ? rewardId : r.display();
+    }
 }

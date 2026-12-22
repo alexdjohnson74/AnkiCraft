@@ -45,15 +45,15 @@ public final class Delivery {
     private final JavaPlugin plugin;
     private final DataStore store;
     private volatile RewardCatalog catalog;
-    private final NamespacedKey abilityKey;
+    private final BendingShop bending;
     private final NamespacedKey uniqueKey;
 
-    public Delivery(JavaPlugin plugin, DataStore store, RewardCatalog catalog, NamespacedKey abilityKey) {
-        this.abilityKey = abilityKey;
+    public Delivery(JavaPlugin plugin, DataStore store, RewardCatalog catalog, BendingShop bending) {
         this.uniqueKey = UniqueItems.key(plugin);
         this.plugin = plugin;
         this.store = store;
         this.catalog = catalog;
+        this.bending = bending;
     }
 
     public void setCatalog(RewardCatalog c) { this.catalog = c; }
@@ -87,6 +87,18 @@ public final class Delivery {
         boolean inWater = player.isInWater();
 
         for (DataStore.Pending p : items) {
+            if (BendingShop.isId(p.rewardId())) {
+                // Scrolls and the like are made by AvatarBending; without it they wait in the queue.
+                try {
+                    if (giveBending(player, p)) delivered.add((p.amount() > 1 ? p.amount() + "× " : "") + bending.displayOf(p.rewardId()));
+                } catch (BendingBridge.Unavailable ex) {
+                    failed.add(p);
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().warning("Delivery failed for " + player.getName() + " (" + p.rewardId() + "): " + ex);
+                    failed.add(p);
+                }
+                continue;
+            }
             RewardCatalog.Reward r = catalog.get(p.rewardId());
             if (r == null) {
                 plugin.getLogger().warning("Unknown reward in queue for " + player.getName() + ": " + p.rewardId());
@@ -122,6 +134,75 @@ public final class Delivery {
     }
 
     // ---- items ------------------------------------------------------------------
+
+    /**
+     * Hands over a bending reward (a scroll, a satchel, a glider). What does not
+     * fit in the inventory is dropped at the player's feet. False if AvatarBending
+     * no longer makes it, in which case it is dropped from the queue.
+     */
+    private boolean giveBending(Player player, DataStore.Pending p) throws BendingBridge.Unavailable {
+        // A one-per-server item was reserved for its buyer when it was bought.
+        boolean unique = store.uniqueOwner(p.rewardId()) != null;
+        // Made one at a time: no two satchels are the same item.
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int i = 0; i < p.amount(); i++) {
+            ItemStack stack = bending.make(p.rewardId());
+            if (stack == null) {
+                plugin.getLogger().warning("Unknown bending reward in queue for " + player.getName() + ": " + p.rewardId());
+                if (unique) store.releaseUnique(p.rewardId());
+                return false;
+            }
+            if (unique) {
+                // Same marks as any unique reward: the tag lets UniqueItems see this copy
+                // being destroyed, the curse destroys it (not drops it) when its holder
+                // dies. No enchantment shimmer: these have their own look.
+                stack.editMeta(meta -> {
+                    meta.getPersistentDataContainer().set(uniqueKey, PersistentDataType.STRING, p.rewardId());
+                    meta.addEnchant(Enchantment.VANISHING_CURSE, 1, true);
+                    meta.setEnchantmentGlintOverride(false);
+                });
+            }
+            stacks.add(stack);
+        }
+        for (ItemStack stack : stacks) {
+            for (ItemStack left : player.getInventory().addItem(stack).values())
+                player.getWorld().dropItemNaturally(player.getLocation(), left);
+        }
+        return true;
+    }
+
+    /**
+     * Builds every item reward once without giving it to anyone, and returns what
+     * went wrong ("id: error"). Catches config entries this server version rejects.
+     */
+    public List<String> selfCheck() {
+        List<String> problems = new ArrayList<>();
+        for (RewardCatalog.Reward r : catalog.all().values()) {
+            if (r.type() != RewardCatalog.Type.ITEM) continue;
+            try {
+                buildItem(r, 1);
+            } catch (RuntimeException | LinkageError e) {
+                problems.add(r.id() + ": " + e);
+            }
+        }
+        return problems;
+    }
+
+    /** The item a reward would hand out, written the way /give takes it, or null if it is not an item reward. */
+    public String describe(String rewardId) {
+        ItemStack stack = null;
+        if (BendingShop.isId(rewardId)) {
+            try {
+                stack = bending.make(rewardId);
+            } catch (BendingBridge.Unavailable e) {
+                return null;
+            }
+        } else {
+            RewardCatalog.Reward r = catalog.get(rewardId);
+            if (r != null && r.type() == RewardCatalog.Type.ITEM) stack = buildItem(r, 1);
+        }
+        return stack == null ? null : stack.getType().getKey() + stack.getItemMeta().getAsComponentString();
+    }
 
     /** Returns the number of items that could not be delivered (0 normally). */
     private int giveItem(Player player, RewardCatalog.Reward r, int amount, boolean dropOverflow) {
@@ -164,8 +245,6 @@ public final class Delivery {
                             new AttributeModifier(key, a.getValue(), AttributeModifier.Operation.ADD_NUMBER, slot));
                 }
             }
-            if (!r.abilities().isEmpty())
-                meta.getPersistentDataContainer().set(abilityKey, PersistentDataType.STRING, String.join(",", r.abilities()));
             if (r.unique()) {
                 // The tag lets UniqueItems see when this copy is destroyed; the curse
                 // makes sure it is destroyed (not dropped) when its holder dies.

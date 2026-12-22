@@ -5,8 +5,13 @@ Study flashcards in [Anki](https://apps.ankiweb.net), get rewarded in Minecraft.
 Every **Good** or **Easy** answer you give in Anki earns points on a specific
 Minecraft server. Spend those points in the add-on on ores, enchanted weapons
 and tools, enchanted books, rare items, or pets that spawn next to you already
-tamed and bonded to you (including max-stat "legendary" horses). Rewards are
+tamed and bonded to you (including max-stat horses). Rewards are
 delivered the next time you log in, or immediately if you are already online.
+
+On a server that also runs the AvatarBending plugin, the Shop has a **Bending**
+tab: pick what you bend (air, earth, fire or water), buy ability scrolls at
+each level they come in, or spend 1,000 points to become the server's one
+Avatar, who can use every element's scrolls.
 
 The whole catalog and every price is defined by the server owner in one
 config file; see `server_plugin/src/main/resources/config.yml` for the
@@ -37,6 +42,8 @@ Print-friendly one-page version: [docs/AnkiCraft-Player-Guide.pdf](docs/AnkiCraf
    **link code**, then click **Link**.
 4. Review cards. Open **AnkiCraft → Shop** any time to see your balance,
    browse items by category, and buy with your points.
+5. If the Shop has a **Bending** tab, choose your class there first: it decides
+   which scrolls you can cast on the server. Your first choice is free.
 
 Updates: when a new version is released, the add-on offers it the next time
 Anki starts. Click **Yes**, then restart Anki. (Versions before 0.2.1 cannot do
@@ -62,6 +69,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   your local Anki add-ons folder for live development.
 * Plugin: `cd server_plugin && gradle build` (needs JDK 25; Gradle downloads one if missing). The jar lands in
   `server_plugin/build/libs/`.
+* Trying it out: `scripts/test_server.sh` runs a private Paper server on this
+  computer with the plugin (and AvatarBending, if its checkout is found next to
+  this one). `scripts/preview_shop.sh` then opens the Shop window from this
+  checkout on its own, against that server and with a test account, without
+  touching the add-on installed in Anki or its link to the real server.
 * Release: push a tag like `v0.1.0`. GitHub Actions builds the plugin jar and
   packages the add-on, then attaches both to a GitHub Release. Players'
   add-ons pick the new release up by themselves on their next Anki start.

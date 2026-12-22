@@ -16,8 +16,10 @@ from aqt.qt import (
     QListWidgetItem,
     QMenu,
     QMessageBox,
+    QPalette,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -27,6 +29,7 @@ from aqt.qt import (
 from aqt.utils import showInfo, showWarning, tooltip
 
 from . import api, tracker, updater
+from .bending import BendingPanel
 
 PKG = __name__.split(".")[0]
 GUIDE_URL = "https://github.com/alexdjohnson74/AnkiCraft/blob/main/docs/AnkiCraft-Player-Guide.pdf"
@@ -167,8 +170,11 @@ class ShopDialog(QDialog):
         self.mw = mw
         self.catalog: list[dict] = []
         self.balance = 0
+        # What the list on the left holds: ("bending", name) or ("category", name).
+        self._rows: list[tuple[str, str]] = []
         self.setWindowTitle("AnkiCraft Shop")
-        self.setMinimumSize(760, 520)
+        self.setMinimumSize(820, 560)
+        self.resize(940, 680)
         self.setWindowFlag(Qt.WindowType.Window, True)
         self._build()
 
@@ -193,16 +199,29 @@ class ShopDialog(QDialog):
         self.pending_label.setWordWrap(True)
         root.addWidget(self.pending_label)
 
+        # A hairline in the window's own grey: the stock sunken line is near black in light themes.
         line = QFrame()
-        line.setFrameShape(QFrame.Shape.HLine)
+        line.setFixedHeight(1)
+        pal = self.palette()
+        ink, paper = pal.color(QPalette.ColorRole.WindowText), pal.color(QPalette.ColorRole.Window)
+        line.setStyleSheet("background: rgb(%d, %d, %d);" % tuple(
+            round(0.14 * a + 0.86 * b) for a, b in ((ink.red(), paper.red()), (ink.green(), paper.green()), (ink.blue(), paper.blue()))))
         root.addWidget(line)
 
         middle = QHBoxLayout()
         self.categories = QListWidget()
-        self.categories.setMaximumWidth(190)
-        self.categories.currentRowChanged.connect(self._fill_items)
+        self.categories.setMaximumWidth(150)
+        self.categories.currentRowChanged.connect(self._show_category)
         middle.addWidget(self.categories)
 
+        # Right side: the plain item list, or the Bending screen.
+        self.pages = QStackedWidget()
+        middle.addWidget(self.pages, 1)
+        root.addLayout(middle, 1)
+
+        items_page = QWidget()
+        page = QVBoxLayout(items_page)
+        page.setContentsMargins(0, 0, 0, 0)
         self.items = QTableWidget(0, 2)
         self.items.setHorizontalHeaderLabels(["Item", "Points"])
         self.items.horizontalHeader().setStretchLastSection(False)
@@ -214,8 +233,7 @@ class ShopDialog(QDialog):
         self.items.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.items.itemSelectionChanged.connect(self._update_total)
         self.items.itemDoubleClicked.connect(lambda _i: self._buy())
-        middle.addWidget(self.items, 1)
-        root.addLayout(middle, 1)
+        page.addWidget(self.items, 1)
 
         bottom = QHBoxLayout()
         self.selected_label = QLabel("Select an item")
@@ -231,11 +249,15 @@ class ShopDialog(QDialog):
         self.buy_btn.setEnabled(False)
         self.buy_btn.clicked.connect(self._buy)
         bottom.addWidget(self.buy_btn)
-        root.addLayout(bottom)
+        page.addLayout(bottom)
 
         hint = QLabel("Good = 1 point, Easy = 2 points. Double-click an item to buy it.")
         hint.setStyleSheet("color: gray")
-        root.addWidget(hint)
+        page.addWidget(hint)
+        self.pages.addWidget(items_page)
+
+        self.bending = BendingPanel(self.mw, on_account=self._account_changed, on_reload=self.refresh)
+        self.pages.addWidget(self.bending)
 
     # ---- data ------------------------------------------------------------------
     def refresh(self):
@@ -255,43 +277,70 @@ class ShopDialog(QDialog):
                 tracker.remember_status(status)
                 self.balance = int(status.get("balance", 0))
                 self.balance_label.setText(f"Balance: {self.balance} points")
-                pending = status.get("pending", [])
-                if pending:
-                    items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
-                    self.pending_label.setText(f"Waiting for your next login: {items}")
-                else:
-                    self.pending_label.setText("Nothing waiting for delivery.")
+                self._show_pending(status.get("pending", []), "Nothing waiting for delivery.")
                 problem = tracker.send_problem()
                 if problem:
                     self.pending_label.setText(self.pending_label.text() + "\n" + problem)
-                self._load_catalog(cat.get("rewards", []))
+                bending = cat.get("bending") if isinstance(cat.get("bending"), dict) else None
+                self.bending.set_data(bending, status.get("bending"), self.balance)
+                self._load_catalog(cat.get("rewards", []), bending)
                 self._update_total()
 
             self.mw.taskman.run_in_background(work, done)
 
         tracker.flush(blocking=False, on_done=after_flush)
 
-    def _load_catalog(self, rewards: list[dict]):
+    def _show_pending(self, pending: list[dict], when_empty: str | None = None):
+        if pending:
+            items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
+            self.pending_label.setText(f"Waiting for your next login: {items}")
+        elif when_empty is not None:
+            self.pending_label.setText(when_empty)
+
+    def _account_changed(self, reply: dict):
+        """The server answered a purchase or a class change made on the Bending screen."""
+        tracker.remember_status(reply)
+        self.balance = int(reply.get("balance", self.balance))
+        self.balance_label.setText(f"Balance: {self.balance} points")
+        self._show_pending(reply.get("pending", []))
+        self.bending.set_balance(self.balance)
+
+    def _load_catalog(self, rewards: list[dict], bending: dict | None = None):
         self.catalog = rewards
-        current = self.categories.currentItem().text() if self.categories.currentItem() else None
-        cats: list[str] = []
+        row = self.categories.currentRow()
+        current = self._rows[row] if 0 <= row < len(self._rows) else None
+        rows: list[tuple[str, str]] = []
+        if bending:
+            rows.append(("bending", bending.get("category") or "Bending"))
         for r in rewards:
             c = r.get("category", "Items")
-            if c not in cats:
-                cats.append(c)
+            if ("category", c) not in rows:
+                rows.append(("category", c))
+        self._rows = rows
         self.categories.blockSignals(True)
         self.categories.clear()
-        for c in cats:
-            self.categories.addItem(QListWidgetItem(c))
+        for kind, name in rows:
+            item = QListWidgetItem(name)
+            if kind == "bending":
+                f = item.font()
+                f.setBold(True)
+                item.setFont(f)
+            self.categories.addItem(item)
         self.categories.blockSignals(False)
-        idx = cats.index(current) if current in cats else 0
-        if cats:
+        idx = rows.index(current) if current in rows else 0
+        if rows:
             self.categories.setCurrentRow(idx)
-            self._fill_items(idx)
+            self._show_category(idx)
 
-    def _fill_items(self, _row: int):
-        cat_item = self.categories.currentItem()
-        cat = cat_item.text() if cat_item else None
+    def _show_category(self, row: int):
+        if 0 <= row < len(self._rows) and self._rows[row][0] == "bending":
+            self.pages.setCurrentWidget(self.bending)
+            return
+        self.pages.setCurrentIndex(0)
+        self._fill_items(row)
+
+    def _fill_items(self, row: int):
+        cat = self._rows[row][1] if 0 <= row < len(self._rows) and self._rows[row][0] == "category" else None
         self.items.setRowCount(0)
         for r in self.catalog:
             if r.get("category", "Items") != cat:
@@ -383,10 +432,8 @@ class ShopDialog(QDialog):
             tracker.remember_status(resp)
             self.balance = int(resp.get("balance", self.balance))
             self.balance_label.setText(f"Balance: {self.balance} points")
-            pending = resp.get("pending", [])
-            if pending:
-                items = ", ".join(f"{p['amount']}× {p['display']}" for p in pending)
-                self.pending_label.setText(f"Waiting for your next login: {items}")
+            self._show_pending(resp.get("pending", []))
+            self.bending.set_balance(self.balance)
             tooltip(f"AnkiCraft: bought {label}", period=3000)
             if r.get("unique"):
                 r["owner"] = "you"
