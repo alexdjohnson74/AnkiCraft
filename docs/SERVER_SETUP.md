@@ -63,7 +63,10 @@ Prices and limits are in the `bending:` section of `config.yml`:
 | `overrides` | none | Per ability: a multiplier, exact prices, or `false` to not sell it. |
 | `items.satchel` | 100 | Holds nine scrolls. Any bender. 0 = not sold (the same for every item). |
 | `items.glider` / `items.sky_sailer` | 1500 / 2000 | Airbenders and the Avatar only. |
+| `items.tenzin_robes_chest` / `items.zaheer_robes_chest` | 1500 | Airbenders and the Avatar only. The chest piece carries the robe's power. Needs an AvatarBending build that has the robes. |
+| `items.<robes>_legs` / `items.<robes>_boots` | 400 | The rest of each robe set: cloth armour only. |
 | `items.metalbending_gauntlets` | 1500 | Earthbenders and the Avatar only. A master metalbender fires a grappling cable from them with the swap-hands key. |
+| `items.iroh_robes_chest` / `_legs` / `_boots` | 1500 / 400 / 400 | Firebenders and the Avatar only. The Dragon of the West robe set: the chest piece makes Fireball, Fire Blade and the five streams curve slightly toward the target. Needs an AvatarBending build that has it. |
 | `items.sonam_glider` / `items.sonam_staff` | 3000 / 2500 | One of each on the server. |
 | `items.meteor_sword` / `items.throwing_knife` | 2000 / 1000 | One of each on the server. Any bender. |
 | `enabled` | true | `false` hides the tab. |
