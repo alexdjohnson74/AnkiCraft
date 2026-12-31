@@ -141,6 +141,17 @@ public final class Delivery {
      * no longer makes it, in which case it is dropped from the queue.
      */
     private boolean giveBending(Player player, DataStore.Pending p) throws BendingBridge.Unavailable {
+        // An animal is a pet: it arrives beside the player, already bonded to them.
+        String creature = BendingShop.creatureOf(p.rewardId());
+        if (creature != null) {
+            for (int i = 0; i < p.amount(); i++) {
+                if (!bending.spawnCreature(player, creature)) {
+                    plugin.getLogger().warning("Unknown bending animal in queue for " + player.getName() + ": " + p.rewardId());
+                    return false;
+                }
+            }
+            return true;
+        }
         // A one-per-server item was reserved for its buyer when it was bought.
         boolean unique = store.uniqueOwner(p.rewardId()) != null;
         // Made one at a time: no two satchels are the same item.

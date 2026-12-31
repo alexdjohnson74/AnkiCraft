@@ -61,16 +61,25 @@ bending:
     metalbending_gauntlets: 1500  # earthbenders only: worn; a master metalbender fires a grappling cable with the swap-hands key
     # Robes, airbenders only. The chest piece carries the set's power; the leggings
     # and boots are plain cloth armour that complete the look.
-    tenzin_robes_chest: 1500  # air abilities cool down 20% faster; gust, blade, stream and tornado curve slightly toward the target
+    tenzin_robes_chest: 1500  # air abilities cool down 20% faster; Speed I and Jump Boost II
     tenzin_robes_legs: 400
     tenzin_robes_boots: 400
     zaheer_robes_chest: 1500  # while in Air Flight: +10 armour, +2 toughness, a heart mended every three seconds
     zaheer_robes_legs: 400
     zaheer_robes_boots: 400
     # The Dragon of the West's robes, firebenders only: the same kind of set.
-    iroh_robes_chest: 1500    # Fireball, Fire Blade and the five streams curve slightly toward the target
+    iroh_robes_chest: 1500  # mends in fire; whoever strikes the wearer by hand burns; no freezing
     iroh_robes_legs: 400
     iroh_robes_boots: 400
+    # Kyoshi's robes, earthbenders only, and Katara's parka, waterbenders only. The chest
+    # piece carries the set's powers, and every piece worn, skirt and boots too, is a
+    # level of Resistance (all three: Resistance III).
+    kyoshi_robes_chest: 500    # no fall damage; 60% less knockback; Resistance
+    kyoshi_robes_legs: 500    # a level of Resistance
+    kyoshi_robes_boots: 500    # a level of Resistance
+    katara_robes_chest: 500    # mends in water or rain; no freezing; swims and digs freely underwater; Resistance
+    katara_robes_legs: 500    # a level of Resistance
+    katara_robes_boots: 500    # a level of Resistance
     # One of each of these exists on the server. Once bought it is off sale until
     # that copy is destroyed (its holder dies, it despawns on the ground, it
     # breaks); then it can be bought again. Admins: /ankicraft unique
@@ -78,6 +87,20 @@ bending:
     sonam_glider: 3000    # Avatar Sonam's glider: the fastest; speeds up friends nearby and catches their falls
     meteor_sword: 2000    # blocks bending attacks while raised
     throwing_knife: 1000  # thrown, and picked back up
+  # Items only the Avatar can buy, by their id above. AvatarBending already keeps
+  # Sonam's Staff and Sonam's Glider for the Avatar by itself (nobody else can buy,
+  # pick up or keep one); list anything else you want to reserve as well.
+  avatar-only: [sonam_staff, sonam_glider]
+  # AvatarBending's animals. They are sold as pets, in their own category beside
+  # the shop's other pets (not on the Bending tab), and arrive like any pet:
+  # beside the player when they are next on the server, already bonded to them
+  # (and saddled, if they take a saddle). 0 = not sold.
+  animals-category: "Bending Animals"
+  animals:
+    flying_lemur: 1000    # a small gliding pet that follows you
+    badger_mole: 2000     # a giant digger you ride underground
+    sky_bison: 2500       # a flying mount with saddle bags
+    dragon: 3000          # a huge flying mount that breathes fire
 
 # ---------------------------------------------------------------------------
 # Reward catalog. id -> definition. Players see "display" grouped by "category".

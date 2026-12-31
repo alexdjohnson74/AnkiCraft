@@ -1013,6 +1013,14 @@ class BendingPanel(QWidget):
                 taken.setToolTip("You have the only one on the server. It is back on sale if it is lost." if mine
                                  else f"{owner} has the only one on the server. It is back on sale if it is lost.")
                 grid.addWidget(taken, row, price_column, Qt.AlignmentFlag.AlignVCenter)
+            elif item.get("avatar_only") and self.me.get("class") != AVATAR:
+                # The server sells this to the Avatar alone.
+                only = QLabel("Avatar only")
+                only.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                only.setStyleSheet(f"color: {look.dim.name()};")
+                only.setToolTip("Only the Avatar can buy this.")
+                only.setAccessibleName(f"{name}: only the Avatar can buy this")
+                grid.addWidget(only, row, price_column, Qt.AlignmentFlag.AlignVCenter)
             else:
                 button = self._price_button(look, int(item["cost"]),
                                             lambda _=False, i=item, n=name, u=usable, e=element_name:

@@ -23,6 +23,7 @@ final class BendingBridge {
 
     static final String PLUGIN_NAME = "AvatarBending";
     private static final int NEEDED_API = 2;
+    private static final int CREATURES_API = 3;
 
     /** AvatarBending is missing, switched off, too old, or one of its calls failed. */
     static final class Unavailable extends Exception {
@@ -32,6 +33,7 @@ final class BendingBridge {
     private final Plugin bending;
     private final Object api;
     private final Map<String, Method> methods = new HashMap<>();
+    private int version;
 
     private BendingBridge(Plugin bending, Object api) {
         this.bending = bending;
@@ -53,6 +55,7 @@ final class BendingBridge {
         Object version = bridge.call("version");
         if (!(version instanceof Integer v) || v < NEEDED_API)
             throw new Unavailable(PLUGIN_NAME + " " + bending.getPluginMeta().getVersion() + " is too old for the shop; update it");
+        bridge.version = v;
         return bridge;
     }
 
@@ -106,6 +109,15 @@ final class BendingBridge {
 
     /** A fresh copy of that item, or null if AvatarBending has no such item (any more). */
     ItemStack item(String itemId) throws Unavailable { return (ItemStack) call("item", itemId); }
+
+    /** Each creature (dragon, sky bison...): id, name, description. None from an AvatarBending that cannot hand them over yet. */
+    List<Map<String, Object>> creatures() throws Unavailable { return version >= CREATURES_API ? list("creatures") : List.of(); }
+
+    /** Brings that creature into the world beside the player, already bonded to them. False if AvatarBending has no such creature (any more). */
+    boolean spawnCreature(String creatureId, Player owner) throws Unavailable {
+        if (version < CREATURES_API) throw new Unavailable(PLUGIN_NAME + " is too old to hand over creatures; update it");
+        return Boolean.TRUE.equals(call("spawnCreature", creatureId, owner));
+    }
 
     /** An element id, "avatar", or null if the player has not chosen. */
     String bendingClass(Player player) throws Unavailable { return (String) call("bendingClass", player); }

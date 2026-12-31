@@ -244,7 +244,9 @@ public final class HttpApi {
                 if (owner != null) m.put("owner", owner);
             }
             return m;
-        }).toList();
+        }).collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+        // AvatarBending's animals are pets like any other, so they are listed with them.
+        list.addAll(plugin.bending().pets());
         JsonObject out = new JsonObject();
         out.add("rewards", GSON.toJsonTree(list));
         out.addProperty("points_good", catalog.pointsGood);

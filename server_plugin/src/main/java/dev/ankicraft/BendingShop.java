@@ -33,6 +33,15 @@ import java.util.Map;
  * the server: the shop sells it once, and again only after that copy is
  * destroyed (see {@link UniqueItems}).
  *
+ * Some items are for the Avatar alone: those AvatarBending marks so (Sonam's
+ * Staff and Sonam's Glider) and any listed under `bending.avatar-only` in
+ * config.yml. Nobody else can buy them.
+ *
+ * AvatarBending's animals (dragon, sky bison...) are sold too, but as pets: they
+ * are listed with the shop's other pets, not on the Bending tab, and are handed
+ * over the same way, brought into the world beside their buyer and already
+ * bonded to them. Their prices are `bending.animals`.
+ *
  * A class is air, earth, fire, water, or the Avatar. An element is the
  * player's own choice and can be chosen while offline; it is given to them
  * when they next join. The Avatar bends all four, costs points, and there is
@@ -46,8 +55,14 @@ public final class BendingShop implements Listener {
     public static final String PREFIX = "bending:";
     public static final String AVATAR = "avatar";
 
-    /** One thing that can be bought here. `kind` is scroll or item; `unique` means one copy on the server; `element` is the class it is for, or null for anyone. */
-    public record Offer(String id, String kind, String display, int cost, int max, String ability, String tier, boolean unique, String element) { }
+    public static final String CREATURE = "creature";
+
+    /**
+     * One thing that can be bought here. `kind` is scroll, item or creature; `unique` means one copy on
+     * the server; `element` is the class it is for, or null for anyone; `avatarOnly` means only the
+     * Avatar may buy it.
+     */
+    public record Offer(String id, String kind, String display, int cost, int max, String ability, String tier, boolean unique, String element, boolean avatarOnly) { }
 
     /** A purchase or class change that was turned down, with the HTTP status that says why. */
     public static final class Refused extends Exception {
@@ -56,8 +71,8 @@ public final class BendingShop implements Listener {
     }
 
     /** What the shop sells right now. Built on the server thread, read from any. */
-    private record Snapshot(boolean installed, boolean available, String reason, Map<String, Offer> offers, JsonObject catalog) {
-        static Snapshot none(boolean installed, String reason) { return new Snapshot(installed, false, reason, Map.of(), null); }
+    private record Snapshot(boolean installed, boolean available, String reason, Map<String, Offer> offers, JsonObject catalog, List<Map<String, Object>> pets) {
+        static Snapshot none(boolean installed, String reason) { return new Snapshot(installed, false, reason, Map.of(), null, List.of()); }
     }
 
     private final AnkiCraftPlugin plugin;
@@ -184,7 +199,7 @@ public final class BendingShop implements Listener {
                     int cost = scrollCost(cfg, id, tier, tierOrder.indexOf(tier));
                     if (cost <= 0) continue; // not for sale
                     Offer o = new Offer(PREFIX + "scroll:" + id + ":" + tier, "scroll",
-                            name + " Scroll (" + tierNames.get(tier) + ")", cost, scrollMax, id, tier, false, elementOf(a.get("element")));
+                            name + " Scroll (" + tierNames.get(tier) + ")", cost, scrollMax, id, tier, false, elementOf(a.get("element")), false);
                     offers.put(o.id(), o);
                     JsonObject j = new JsonObject();
                     j.addProperty("id", o.id());
@@ -206,6 +221,8 @@ public final class BendingShop implements Listener {
         out.add("abilities", abilitiesJson);
 
         // The other things AvatarBending makes. Only what has a price is sold.
+        List<String> avatarOnly = new ArrayList<>();
+        for (String id : cfg.getStringList("bending.avatar-only")) avatarOnly.add(id.toLowerCase(Locale.ROOT));
         JsonArray items = new JsonArray();
         for (Map<String, Object> it : bridge.items()) {
             String id = String.valueOf(it.get("id")).toLowerCase(Locale.ROOT);
@@ -216,7 +233,9 @@ public final class BendingShop implements Listener {
             boolean unique = Boolean.TRUE.equals(it.get("unique"));
             int max = unique ? 1 : Math.max(1, it.get("max") instanceof Number n ? n.intValue() : 1);
             String name = String.valueOf(it.get("name"));
-            Offer o = new Offer(PREFIX + id, "item", name, cost, max, null, null, unique, elementOf(it.get("element")));
+            // AvatarBending says so itself (it also keeps such an item out of anyone else's hands); the config can add more.
+            boolean forAvatar = avatarOnly.contains(id) || Boolean.TRUE.equals(it.get("avatar_only"));
+            Offer o = new Offer(PREFIX + id, "item", name, cost, max, null, null, unique, elementOf(it.get("element")), forAvatar);
             offers.put(o.id(), o);
             JsonObject j = new JsonObject();
             j.addProperty("id", o.id());
@@ -227,11 +246,32 @@ public final class BendingShop implements Listener {
             if (it.get("element") != null && !String.valueOf(it.get("element")).isEmpty())
                 j.addProperty("element", String.valueOf(it.get("element")));
             if (unique) j.addProperty("unique", true); // who has it is added per reply, see catalog()
+            if (forAvatar) j.addProperty("avatar_only", true);
             items.add(j);
         }
         out.add("items", items);
 
-        return new Snapshot(true, true, null, Map.copyOf(offers), out);
+        // The animals. They are pets: listed with the shop's other pets, not on this tab.
+        List<Map<String, Object>> pets = new ArrayList<>();
+        String petCategory = cfg.getString("bending.animals-category", "Bending Animals");
+        for (Map<String, Object> c : bridge.creatures()) {
+            String id = String.valueOf(c.get("id")).toLowerCase(Locale.ROOT);
+            int cost = cfg.getInt("bending.animals." + id);
+            if (cost <= 0) continue; // not for sale
+            Offer o = new Offer(PREFIX + CREATURE + ":" + id, CREATURE, String.valueOf(c.get("name")), cost, 1, null, null, false, null, false);
+            offers.put(o.id(), o);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", o.id());
+            m.put("type", "pet");
+            m.put("category", petCategory);
+            m.put("display", o.display());
+            m.put("cost", cost);
+            m.put("max", 1);
+            m.put("amount", 1);
+            pets.add(m);
+        }
+
+        return new Snapshot(true, true, null, Map.copyOf(offers), out, List.copyOf(pets));
     }
 
     private static int rank(List<String> order, Object id) {
@@ -296,6 +336,9 @@ public final class BendingShop implements Listener {
         return out;
     }
 
+    /** The animals on sale, each in the shape of an ordinary pet reward of the catalog reply. Any thread. */
+    public List<Map<String, Object>> pets() { return snapshot.pets; }
+
     private static String elementOf(Object raw) {
         String s = raw == null ? "" : String.valueOf(raw).toLowerCase(Locale.ROOT);
         return s.isEmpty() ? null : s;
@@ -303,11 +346,13 @@ public final class BendingShop implements Listener {
 
     /**
      * Refuses a purchase the buyer could not use: an element's scrolls and items are for
-     * that element's benders and the Avatar. Server thread.
+     * that element's benders and the Avatar, and some items for the Avatar alone. Server thread.
      */
     public void checkClass(String user, Offer offer) throws Refused {
-        if (offer.element() == null) return;
+        if (offer.element() == null && !offer.avatarOnly()) return;
         String mine = classOf(user);
+        if (offer.avatarOnly() && !AVATAR.equals(mine)) throw new Refused(403, "Only the Avatar can buy this.");
+        if (offer.element() == null) return;
         if (AVATAR.equals(mine) || offer.element().equals(mine)) return;
         throw new Refused(403, "Only " + offer.element() + "benders and the Avatar can use this.");
     }
@@ -327,6 +372,7 @@ public final class BendingShop implements Listener {
         // "bending:scroll:air_blade:master" -> "Air Blade Scroll (Master)"
         String[] parts = rewardId.toLowerCase(Locale.ROOT).split(":");
         if (parts.length == 4 && parts[1].equals("scroll")) return title(parts[2]) + " Scroll (" + title(parts[3]) + ")";
+        if (parts.length == 3 && parts[1].equals(CREATURE)) return title(parts[2]);
         return parts.length >= 2 ? title(parts[1]) : rewardId;
     }
 
@@ -357,6 +403,24 @@ public final class BendingShop implements Listener {
         return null;
     }
 
+    /** The creature this queued reward is ("bending:creature:dragon" -> "dragon"), or null if it is not one. */
+    public static String creatureOf(String rewardId) {
+        String[] parts = rewardId.toLowerCase(Locale.ROOT).split(":");
+        return parts.length == 3 && parts[1].equals(CREATURE) ? parts[2] : null;
+    }
+
+    /**
+     * Brings a bought creature into the world beside its buyer, already bonded to them.
+     *
+     * @return false if AvatarBending no longer has it
+     * @throws BendingBridge.Unavailable if AvatarBending is away: keep the reward queued
+     */
+    public boolean spawnCreature(Player owner, String creatureId) throws BendingBridge.Unavailable {
+        if (bridge == null || !bridge.alive()) refresh();
+        if (bridge == null) throw new BendingBridge.Unavailable(snapshot.reason);
+        return bridge.spawnCreature(creatureId, owner);
+    }
+
     /** Builds everything on sale once, without giving it to anyone. Returns what went wrong. */
     public List<String> selfCheck() {
         List<String> problems = new ArrayList<>();
@@ -367,6 +431,7 @@ public final class BendingShop implements Listener {
             return problems;
         }
         for (Offer o : s.offers.values()) {
+            if (o.kind().equals(CREATURE)) continue; // an animal cannot be made without bringing it into the world
             try {
                 if (make(o.id()) == null) problems.add(o.id() + ": AvatarBending does not make it");
             } catch (BendingBridge.Unavailable | RuntimeException e) {
