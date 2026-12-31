@@ -61,14 +61,14 @@ bending:
     metalbending_gauntlets: 1500  # earthbenders only: worn; a master metalbender fires a grappling cable with the swap-hands key
     # Robes, airbenders only. The chest piece carries the set's power; the leggings
     # and boots are plain cloth armour that complete the look.
-    tenzin_robes_chest: 1500  # air abilities cool down 20% faster; Speed I and Jump Boost II
+    tenzin_robes_chest: 1500  # air abilities cool down 20% faster; gust, blade, stream and tornado curve slightly toward the target; Speed I and Jump Boost II
     tenzin_robes_legs: 400
     tenzin_robes_boots: 400
     zaheer_robes_chest: 1500  # while in Air Flight: +10 armour, +2 toughness, a heart mended every three seconds
     zaheer_robes_legs: 400
     zaheer_robes_boots: 400
     # The Dragon of the West's robes, firebenders only: the same kind of set.
-    iroh_robes_chest: 1500  # mends in fire; whoever strikes the wearer by hand burns; no freezing
+    iroh_robes_chest: 1500  # fire shots curve slightly toward the target; mends in fire; whoever strikes the wearer by hand burns; no freezing
     iroh_robes_legs: 400
     iroh_robes_boots: 400
     # Kyoshi's robes, earthbenders only, and Katara's parka, waterbenders only. The chest
