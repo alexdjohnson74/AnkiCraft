@@ -11,10 +11,12 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * All per-player state, keyed by lower-cased Minecraft username.
@@ -43,6 +45,10 @@ public final class DataStore {
     private final Map<String, List<String>> seenBatches = new HashMap<>();
     // unique reward id -> username holding the server's only copy
     private final Map<String, String> uniqueOwners = new LinkedHashMap<>();
+    // username -> the element they bend (air, earth, fire, water), as chosen in the shop or last seen in game
+    private final Map<String, String> bendingClass = new HashMap<>();
+    // usernames whose element was chosen while they were offline and is not in the game yet
+    private final Set<String> bendingPending = new HashSet<>();
 
     public DataStore(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -179,6 +185,21 @@ public final class DataStore {
 
     public synchronized Map<String, String> uniqueOwners() { return new LinkedHashMap<>(uniqueOwners); }
 
+    // ---- bending class (see BendingShop) ---------------------------------------
+
+    /** The element this player bends, or null if none is known. The Avatar is not kept here. */
+    public synchronized String bendingClass(String username) { return bendingClass.get(key(username)); }
+
+    /** Remembers the player's element. `pending` = it still has to be given to them in game. */
+    public synchronized void setBendingClass(String username, String element, boolean pending) {
+        String k = key(username);
+        boolean changed = element == null ? bendingClass.remove(k) != null : !element.equals(bendingClass.put(k, element));
+        changed |= pending ? bendingPending.add(k) : bendingPending.remove(k);
+        if (changed) dirty = true;
+    }
+
+    public synchronized boolean bendingPending(String username) { return bendingPending.contains(key(username)); }
+
     // ---- persistence --------------------------------------------------------
 
     public synchronized void load() {
@@ -188,6 +209,8 @@ public final class DataStore {
         readMap(y.getConfigurationSection("tokens"), tokens);
         readMap(y.getConfigurationSection("daily"), daily);
         readMap(y.getConfigurationSection("unique"), uniqueOwners);
+        readMap(y.getConfigurationSection("bending.class"), bendingClass);
+        bendingPending.addAll(y.getStringList("bending.pending"));
         ConfigurationSection b = y.getConfigurationSection("balances");
         if (b != null) for (String k : b.getKeys(false)) balances.put(k, b.getInt(k));
         ConfigurationSection s = y.getConfigurationSection("seenBatches");
@@ -220,6 +243,8 @@ public final class DataStore {
         balances.forEach((k, v) -> y.set("balances." + k, v));
         daily.forEach((k, v) -> y.set("daily." + k, v));
         uniqueOwners.forEach((k, v) -> y.set("unique." + k, v));
+        bendingClass.forEach((k, v) -> y.set("bending.class." + k, v));
+        if (!bendingPending.isEmpty()) y.set("bending.pending", new ArrayList<>(bendingPending));
         seenBatches.forEach((k, v) -> y.set("seenBatches." + k, v));
         for (var e : pending.entrySet()) {
             List<Map<String, Object>> list = new ArrayList<>();

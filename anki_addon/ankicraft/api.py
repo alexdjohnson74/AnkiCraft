@@ -62,6 +62,11 @@ def _auth() -> dict[str, str]:
     return {"username": user, "token": token}
 
 
+def username() -> str:
+    """The linked Minecraft name, or "" if the account is not linked yet."""
+    return (_config().get("mc_username") or "").strip()
+
+
 # ---- endpoints -------------------------------------------------------------
 
 def link(username: str, code: str) -> dict:
@@ -87,3 +92,10 @@ def claim(reward_id: str, amount: int) -> dict:
     body = dict(_auth())
     body.update({"reward_id": reward_id, "amount": amount})
     return _request("POST", "/api/v1/claim", body)
+
+
+def set_bending_class(class_id: str) -> dict:
+    """Become an airbender, earthbender, firebender, waterbender or the Avatar."""
+    body = dict(_auth())
+    body.update({"class": class_id})
+    return _request("POST", "/api/v1/bending/class", body)

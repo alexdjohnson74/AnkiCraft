@@ -25,11 +25,11 @@ import org.bukkit.plugin.java.JavaPlugin;
  */
 public final class UniqueItems implements Listener {
 
-    private final JavaPlugin plugin;
+    private final AnkiCraftPlugin plugin;
     private final DataStore store;
     private final NamespacedKey uniqueKey;
 
-    public UniqueItems(JavaPlugin plugin, DataStore store) {
+    public UniqueItems(AnkiCraftPlugin plugin, DataStore store) {
         this.plugin = plugin;
         this.store = store;
         this.uniqueKey = key(plugin);
@@ -48,13 +48,15 @@ public final class UniqueItems implements Listener {
     private void lost(ItemStack item, String how) {
         String id = idOf(item);
         if (id == null || !store.releaseUnique(id)) return;
+        // A reward that has since been taken out of the shop is gone for good: nothing to announce.
+        if (plugin.catalog().get(id) == null && plugin.bending().offer(id) == null) return;
         plugin.getServer().broadcast(Component.text("[AnkiCraft] ", NamedTextColor.GOLD)
                 .append(item.effectiveName())
                 .append(Component.text(" " + how + " It can be bought in the Anki shop again.", NamedTextColor.YELLOW)));
     }
 
     // MONITOR: only look at the final outcome, after other plugins had their say.
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent e) {
         if (e.getKeepInventory()) return; // nothing is lost
         Player p = e.getPlayer();

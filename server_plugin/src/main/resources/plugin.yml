@@ -4,14 +4,16 @@ main: dev.ankicraft.AnkiCraftPlugin
 api-version: '26.3'
 description: Rewards players in-game for Anki flashcard reviews.
 author: Alex Johnson
+# The Bending tab sells AvatarBending's scrolls; without that plugin the tab is just not there.
+softdepend: [AvatarBending]
 commands:
   ankicraft:
     description: Link your Anki add-on, check balance, admin tools.
-    usage: /ankicraft <link|unlink|balance|pending|reload|unique|release|give>
+    usage: /ankicraft <link|unlink|balance|pending|points|reload|check|unique|release|give>
 permissions:
   ankicraft.use:
     description: Link an Anki account and check balance.
     default: true
   ankicraft.admin:
-    description: Inspect other players' queues, reload config.
+    description: Inspect other players' queues, grant points, hand out rewards, reload config.
     default: op

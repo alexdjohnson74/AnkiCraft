@@ -9,7 +9,6 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,8 +36,6 @@ public final class RewardCatalog {
             // item
             Material material, String name, List<String> lore,
             Map<Enchantment, Integer> enchants, boolean unbreakable, boolean glint,
-            // special powers while worn/held, see Abilities
-            List<String> abilities,
             // only one copy may exist on the server, see UniqueItems
             boolean unique,
             // pet
@@ -110,27 +107,18 @@ public final class RewardCatalog {
                 }
             }
             int amount = Math.max(1, r.getInt("amount", 1));
-            // `abilities: [a, b]`, or the single-value `ability: a`
-            List<String> abilities = new ArrayList<>();
-            List<String> wanted = new ArrayList<>(r.getStringList("abilities"));
-            if (r.isString("ability")) wanted.add(r.getString("ability"));
-            for (String a : wanted) {
-                a = a.trim().toLowerCase(Locale.ROOT).replace('_', '-');
-                if (Abilities.ALL.contains(a)) abilities.add(a);
-                else log.warning("Reward " + id + ": unknown ability " + a);
-            }
             if (!ench.isEmpty() || mat.getMaxStackSize() == 1 || amount > 1) max = Math.min(max, r.getInt("max", 1));
             boolean unique = r.getBoolean("unique", false);
             if (unique) { max = 1; amount = 1; }
             return new Reward(id, type, category, display, cost, max, amount, false,
                     mat, name, lore, ench, r.getBoolean("unbreakable", false), r.getBoolean("glint", false),
-                    List.copyOf(abilities), unique, null, null, parseAttributes(id, r, log), false, false, false);
+                    unique, null, null, parseAttributes(id, r, log), false, false, false);
         }
 
         EntityType ent = EntityType.valueOf(r.getString("entity", "").toUpperCase(Locale.ROOT));
         Map<Attribute, Double> attrs = parseAttributes(id, r, log);
         return new Reward(id, type, category, display, cost, 1, 1, r.getBoolean("needs-water", false),
-                null, name, lore, Map.of(), false, false, List.of(), false,
+                null, name, lore, Map.of(), false, false, false,
                 ent, r.getString("variant"), attrs,
                 r.getBoolean("saddled", false), r.getBoolean("glowing", false), r.getBoolean("baby", false));
     }

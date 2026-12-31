@@ -54,6 +54,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, "credited": 5, "balance": 47})
         elif self.path == "/api/v1/claim":
             self._send(402, {"ok": False, "error": "Not enough points (need 999)"})
+        elif self.path == "/api/v1/bending/class":
+            assert body["username"] == "Steve" and body["token"] == "tok"
+            if body["class"] == "avatar":
+                self._send(409, {"ok": False, "error": "Alex is the Avatar, and there can only be one."})
+            else:
+                self._send(200, {"ok": True, "balance": 47, "bending": {"class": body["class"], "pending": True}})
         else:
             self._send(404, {"ok": False, "error": "nope"})
 
@@ -73,5 +79,11 @@ try:
     raise SystemExit("expected ApiError")
 except api.ApiError as e:
     assert "Not enough points" in str(e)
+assert api.set_bending_class("water")["bending"]["class"] == "water"
+try:
+    api.set_bending_class("avatar")
+    raise SystemExit("expected ApiError")
+except api.ApiError as e:
+    assert "only be one" in str(e)
 srv.shutdown()
 print("api smoke test OK")

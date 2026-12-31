@@ -46,3 +46,46 @@ def save(state: dict[str, Any]) -> None:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=2)
         os.replace(tmp, _STATE_PATH)
+
+
+# ---------------------------------------------------------------------------
+# What a player has already been shown (the Bending introduction), by account.
+# Its own small file, so nothing that saves state.json or the add-on's config
+# can drop it, and writing it can never touch those.
+# ---------------------------------------------------------------------------
+
+def _seen_path() -> str:
+    return os.path.join(_USER_FILES, "seen.json")
+
+
+def _read_seen() -> dict[str, Any]:
+    try:
+        with open(_seen_path(), encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def seen(what: str, account: str) -> bool:
+    """True once `mark_seen(what, account)` has been called for this account."""
+    with _lock:
+        names = _read_seen().get(what)
+    return isinstance(names, list) and account.strip().lower() in names
+
+
+def mark_seen(what: str, account: str) -> None:
+    account = account.strip().lower()
+    if not account:
+        return
+    with _lock:
+        data = _read_seen()
+        names = [n for n in data.get(what, []) if isinstance(n, str)] if isinstance(data.get(what), list) else []
+        if account in names:
+            return
+        data[what] = names + [account]
+        os.makedirs(_USER_FILES, exist_ok=True)
+        tmp = _seen_path() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, _seen_path())
